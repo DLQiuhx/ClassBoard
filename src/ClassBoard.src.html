@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#ffffff" />
-<title>ClassBoard v1.4 · 课堂白板</title>
+<title>ClassBoard v1.5 · 课堂白板</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232c6bed'/%3E%3Cpath d='M9 22l2-6 8-8 4 4-8 8-6 2z' fill='white'/%3E%3C/svg%3E">
 <style>
   :root{
@@ -130,6 +130,34 @@
   }
   .sizepresets button:hover,.sizepresets button.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
   .sizepresets i{display:block;border-radius:50%;background:currentColor;}
+
+  /* ---------- v1.5：笔锋开关 / 橡皮档位 ---------- */
+  .penrow{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--muted);}
+  .penrow em{margin-left:auto;font-style:normal;font-size:11px;color:#a0a6b0;}
+  .mini-switch{position:relative;width:38px;height:22px;flex:0 0 auto;cursor:pointer;}
+  .mini-switch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;}
+  .mini-switch i{
+    position:absolute;inset:0;border-radius:999px;background:#e3e6ec;transition:background .16s;
+  }
+  .mini-switch i::after{
+    content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;
+    background:#fff;box-shadow:0 1px 3px rgba(15,23,42,.2);transition:transform .16s;
+  }
+  .mini-switch input:checked + i{background:var(--accent);}
+  .mini-switch input:checked + i::after{transform:translateX(16px);}
+  .seg2{display:flex;gap:6px;margin-left:auto;}
+  .seg2 button{
+    height:30px;padding:0 12px;border:1px solid #e9ebf0;background:#fff;border-radius:8px;
+    font-size:12px;color:var(--muted);cursor:pointer;
+  }
+  .seg2 button.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
+  .eraser-presets{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px;}
+  .eraser-presets button{
+    height:36px;border:1px solid #e9ebf0;background:#fff;border-radius:9px;
+    font-size:12px;color:var(--muted);cursor:pointer;
+  }
+  .eraser-presets button.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
+  .penrow[hidden],.eraser-presets[hidden],#sizeRangeRow[hidden]{display:none!important;}
 
   /* ---------- 笔尖光标 ---------- */
   #penCursor{
@@ -546,13 +574,16 @@
   <button class="tbtn on" data-tool="pen" title="硬笔 (1)">
     <svg viewBox="0 0 24 24"><path d="M4.5 19.5l4-1L19 8a2.2 2.2 0 0 0 0-3.1l-.9-.9a2.2 2.2 0 0 0-3.1 0L4.5 14.5l-1 4z"/><path d="M13.6 6.4l4 4"/></svg>
   </button>
-  <button class="tbtn" data-tool="highlighter" title="荧光笔 (2)">
+  <button class="tbtn" data-tool="brush" title="软笔 (2)">
+    <svg viewBox="0 0 24 24"><path d="m9.06 11.9 8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.55-1 3-3 3-1.67 0-3-1.34-3-3.02 0-1.66 1.35-3 3-3"/></svg>
+  </button>
+  <button class="tbtn" data-tool="highlighter" title="荧光笔 (3)">
     <svg viewBox="0 0 24 24"><path d="M9 14l-4 4v2h4l4-4"/><path d="M10 13l6.2-6.2a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8L14 17l-4-4z"/><path d="M4 21h6"/></svg>
   </button>
-  <button class="tbtn" data-tool="eraser" title="橡皮 (3)">
+  <button class="tbtn" data-tool="eraser" title="橡皮 (4)">
     <svg viewBox="0 0 24 24"><path d="M7 20h10"/><path d="M8.5 17.5l-3-3a2 2 0 0 1 0-2.8l6.2-6.2a2 2 0 0 1 2.8 0l3 3a2 2 0 0 1 0 2.8l-6 6h-3z"/><path d="M9.5 6.5l6 6"/></svg>
   </button>
-  <button class="tbtn" data-tool="shape" id="shapeToolBtn" title="图形 (4)">
+  <button class="tbtn" data-tool="shape" id="shapeToolBtn" title="图形 (5)">
     <svg viewBox="0 0 24 24"><rect x="4" y="9" width="9" height="9" rx="1.2"/><path d="M13 9l7-4"/><path d="M13 18l7-4"/><circle cx="20" cy="5" r="1.4"/></svg>
   </button>
   <button class="tbtn dice-btn" id="diceBtn" title="骰子 (D)" aria-label="打开骰子">
@@ -696,14 +727,34 @@
 </div>
 
 <div class="popover sizebox" id="sizePop">
-  <div class="pop-title"><span>笔画粗细</span><b id="sizeVal">6 px</b></div>
+  <div class="pop-title"><span id="sizeTitle">笔画粗细</span><b id="sizeVal">6 px</b></div>
   <div class="sizepreview"><i id="sizePreview"></i></div>
-  <input type="range" id="sizeRange" min="1" max="30" step="0.5" value="6" />
-  <div class="sizepresets" id="sizePresets">
-    <button data-size="2"><i style="width:3px;height:3px"></i>细</button>
-    <button data-size="6"><i style="width:7px;height:7px"></i>中</button>
-    <button data-size="12"><i style="width:12px;height:12px"></i>粗</button>
-    <button data-size="22"><i style="width:18px;height:18px"></i>板擦</button>
+  <div id="sizeRangeRow">
+    <input type="range" id="sizeRange" min="0.5" max="20" step="0.5" value="6" />
+    <div class="sizepresets" id="sizePresets">
+      <button data-size="1"><i style="width:2px;height:2px"></i>细</button>
+      <button data-size="4"><i style="width:5px;height:5px"></i>中</button>
+      <button data-size="8"><i style="width:9px;height:9px"></i>粗</button>
+      <button data-size="16"><i style="width:15px;height:15px"></i>板擦</button>
+    </div>
+  </div>
+  <div class="penrow" id="taperRow">
+    <span>时间笔锋</span>
+    <label class="mini-switch"><input type="checkbox" id="taperToggle" checked /><i></i></label>
+    <em>按落笔时长自然收锋</em>
+  </div>
+  <div class="penrow" id="eraserRow" hidden>
+    <span>橡皮档位</span>
+  </div>
+  <div class="eraser-presets" id="eraserPresets" hidden>
+    <button data-er="0">很小</button><button data-er="1">小</button><button data-er="2">中</button><button data-er="3">大</button><button data-er="4">很大</button>
+  </div>
+  <div class="penrow" id="eraserShapeRow" hidden>
+    <span>橡皮形状</span>
+    <div class="seg2" id="eraserShapeSeg">
+      <button data-shape="circle" class="on">圆形</button>
+      <button data-shape="board">黑板擦</button>
+    </div>
   </div>
 </div>
 
@@ -766,6 +817,10 @@
     colorBase: '#1f2328',
     colorLevel: 0,
     width: 6,
+    taper: true,
+    eraserPreset: 2,
+    eraserShape: 'circle',
+    eraseSize: 0,
     page: 0,
     pages: [newPage()],
     drawing: null,
@@ -800,9 +855,57 @@
 
   /* ---------------- 绘制 ---------------- */
 
-  function pointWidth(s, p) {
-    if (s.tool === 'eraser') return Math.max(12, (s.baseWidth || 6) * 2.2);
+  // 时间笔锋：每个墨点按“出生后经过的时间”长满，笔尖从 0 宽长到目标宽度。
+  // 参数参照 STP：笔尖宽度 0、长满时长 50ms 左右。
+  var INK_GROW_MS = 52;
+
+  function taperWidth(s, p, now) {
+    var w = p.w || (s.baseWidth || 6);
+    if (!s.taper) return w;
+    var age = now - (p.t || 0);
+    if (age < 0) age = 0;
+    var f = age / INK_GROW_MS;
+    if (f > 1) f = 1;
+    return Math.max(0.03, w * f);
+  }
+
+  function pointWidth(s, p, now) {
+    if (s.tool === 'eraser') return p.w || Math.max(12, (s.baseWidth || 6) * 2.2);
+    if (now !== undefined && now !== null) return taperWidth(s, p, now);
     return p.w || (s.baseWidth || 6);
+  }
+
+  // 荧光笔：等宽，笔头比硬笔宽不少（参照 STP 的 30+2w 长条笔尖，按屏幕密度折中）
+  function highlighterWidth(base) {
+    return Math.max(12, 14 + 2.2 * (base || 6));
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.arcTo(x + w, y, x + w, y + r, r);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+    ctx.lineTo(x + r, y + h);
+    ctx.arcTo(x, y + h, x, y + h - r, r);
+    ctx.lineTo(x, y + r);
+    ctx.arcTo(x, y, x + r, y, r);
+    ctx.closePath();
+  }
+
+  function stampEraser(ctx, x, y, w, shape) {
+    if (shape === 'board') {
+      // 黑板擦：38:56 的圆角矩形，宽度取档位值
+      var h = w * 56 / 38;
+      roundRectPath(ctx, x - w / 2, y - h / 2, w, h, Math.min(w, h) * 0.16);
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(x, y, w / 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   function drawShape(ctx, s) {
@@ -851,44 +954,72 @@
     ctx.restore();
   }
 
-  function drawStroke(ctx, s, preview) {
+  function drawStroke(ctx, s, preview, liveNow) {
     if (s.tool === 'shape' || s.shape) { drawShape(ctx, s); return; }
     var pts = s.points;
     if (!pts || !pts.length) return;
 
     var isEraser = s.tool === 'eraser';
     var isHi = s.tool === 'highlighter';
-    var useWhitePreview = isEraser && preview;
+    var isBrush = s.tool === 'brush';
 
     ctx.save();
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
 
-    if (useWhitePreview) {
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.strokeStyle = '#ffffff';
-      ctx.fillStyle = '#ffffff';
+    if (isEraser) {
+      // 橡皮按笔尖形状逐点盖章：圆形或 38:56 黑板擦；笔速越快直径越大
+      if (preview) {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = '#ffffff';
+      } else {
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.fillStyle = '#000000';
+      }
       ctx.globalAlpha = 1;
-    } else if (isEraser) {
-      ctx.globalCompositeOperation = 'destination-out';
-      ctx.strokeStyle = '#000000';
-      ctx.fillStyle = '#000000';
-      ctx.globalAlpha = 1;
-    } else if (isHi) {
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.strokeStyle = s.color;
-      ctx.fillStyle = s.color;
-      ctx.globalAlpha = 0.3;
-    } else {
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.strokeStyle = s.color;
-      ctx.fillStyle = s.color;
-      ctx.globalAlpha = 1;
+      for (var e = 0; e < pts.length; e++) {
+        var pe = pts[e];
+        var ew = Math.max(6, pointWidth(s, pe));
+        if (e > 0) {
+          var pv = pts[e - 1];
+          var dxe = pe.x - pv.x, dye = pe.y - pv.y;
+          var dist = Math.sqrt(dxe * dxe + dye * dye);
+          var step = Math.max(2, ew * 0.3);
+          var nStamp = Math.floor(dist / step);
+          for (var k = 1; k <= nStamp; k++) {
+            var tt = k / (nStamp + 1);
+            stampEraser(ctx, pv.x + dxe * tt, pv.y + dye * tt, ew, s.eraserShape || 'circle');
+          }
+        }
+        stampEraser(ctx, pe.x, pe.y, ew, s.eraserShape || 'circle');
+      }
+      ctx.restore();
+      return;
     }
 
-    if (pts.length === 1) {
-      var p0 = pts[0];
-      var r = Math.max(0.6, pointWidth(s, p0) / 2);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.strokeStyle = s.color;
+    ctx.fillStyle = s.color;
+    ctx.globalAlpha = isHi ? 0.45 : 1;
+
+    // 软笔：位置做一次 1-2-1 平滑，等宽不吃压力
+    var dpts = pts;
+    if (isBrush && pts.length > 2) {
+      dpts = new Array(pts.length);
+      dpts[0] = pts[0];
+      for (var b = 1; b < pts.length - 1; b++) {
+        dpts[b] = {
+          x: (pts[b - 1].x + 2 * pts[b].x + pts[b + 1].x) / 4,
+          y: (pts[b - 1].y + 2 * pts[b].y + pts[b + 1].y) / 4,
+          w: pts[b].w, t: pts[b].t
+        };
+      }
+      dpts[pts.length - 1] = pts[pts.length - 1];
+    }
+
+    if (dpts.length === 1) {
+      var p0 = dpts[0];
+      var r = Math.max(0.5, pointWidth(s, p0, liveNow) / 2);
       ctx.beginPath();
       ctx.arc(p0.x, p0.y, r, 0, Math.PI * 2);
       ctx.fill();
@@ -897,34 +1028,37 @@
     }
 
     if (isHi) {
-      // 荧光笔：整条路径一次成笔，避免关节叠加变深
-      ctx.lineWidth = (s.baseWidth || 6) * 3;
+      // 荧光笔：整条路径一次成笔，等宽半透明，关节不叠加变深
+      ctx.lineWidth = highlighterWidth(s.baseWidth);
       ctx.beginPath();
-      ctx.moveTo(pts[0].x, pts[0].y);
-      for (var i = 1; i < pts.length - 1; i++) {
-        var mx = (pts[i].x + pts[i + 1].x) / 2;
-        var my = (pts[i].y + pts[i + 1].y) / 2;
-        ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+      ctx.moveTo(dpts[0].x, dpts[0].y);
+      for (var i = 1; i < dpts.length - 1; i++) {
+        var mx = (dpts[i].x + dpts[i + 1].x) / 2;
+        var my = (dpts[i].y + dpts[i + 1].y) / 2;
+        ctx.quadraticCurveTo(dpts[i].x, dpts[i].y, mx, my);
       }
-      ctx.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
+      ctx.lineTo(dpts[dpts.length - 1].x, dpts[dpts.length - 1].y);
       ctx.stroke();
       ctx.restore();
       return;
     }
 
-    // 硬笔 / 橡皮：分段变宽 + 中点二次曲线
-    var prevMid = { x: pts[0].x, y: pts[0].y };
-    for (var j = 1; j <= pts.length - 1; j++) {
-      var cur = pts[j];
-      var mid = (j === pts.length - 1)
+    // 硬笔：分段变宽 + 中点二次曲线；时间笔锋按“点龄”逐段长开
+    var prevMid = { x: dpts[0].x, y: dpts[0].y };
+    var wPrev = pointWidth(s, dpts[0], liveNow);
+    for (var j = 1; j < dpts.length; j++) {
+      var cur = dpts[j];
+      var mid = (j === dpts.length - 1)
         ? { x: cur.x, y: cur.y }
-        : { x: (cur.x + pts[j + 1].x) / 2, y: (cur.y + pts[j + 1].y) / 2 };
-      ctx.lineWidth = Math.max(0.4, (pointWidth(s, pts[j - 1]) + pointWidth(s, cur)) / 2);
+        : { x: (cur.x + dpts[j + 1].x) / 2, y: (cur.y + dpts[j + 1].y) / 2 };
+      var wCur = pointWidth(s, cur, liveNow);
+      ctx.lineWidth = Math.max(0.3, (wPrev + wCur) / 2);
       ctx.beginPath();
       ctx.moveTo(prevMid.x, prevMid.y);
       ctx.quadraticCurveTo(cur.x, cur.y, mid.x, mid.y);
       ctx.stroke();
       prevMid = mid;
+      wPrev = wCur;
     }
     ctx.restore();
   }
@@ -1095,7 +1229,7 @@
         // 橡皮直接擦墨迹层，露出下方底图
         drawStroke(bctx, S.drawing, false);
       } else {
-        drawStroke(lctx, S.drawing, true);
+        drawStroke(lctx, S.drawing, true, performance.now());
       }
     }
   }
@@ -1110,22 +1244,49 @@
 
   /* ---------------- 输入 ---------------- */
 
-  function makePoint(x, y, pressure, pointerType) {
+  // 橡皮档位参照 STP：圆形 90*{0.5,0.8,1,1.25,1.5}；黑板擦再乘 0.6（38:56）
+  var ERASER_CIRCLE = [0.5, 0.8, 1.0, 1.25, 1.5];
+  var ERASER_BOARD = [0.7, 0.9, 1.0, 1.2, 1.3];
+
+  function eraserBaseSize() {
+    var idx = Math.max(0, Math.min(4, S.eraserPreset | 0));
+    if (S.eraserShape === 'board') return 90 * ERASER_BOARD[idx] * 0.6;
+    return 90 * ERASER_CIRCLE[idx];
+  }
+
+  function makePoint(x, y, pressure, pointerType, t) {
     var base = S.width;
+    var now = performance.now();
+    // 事件时间戳只在同一时间基准下采用，避免个别浏览器给绝对时间导致笔锋误判
+    if (t && Math.abs(now - t) < 4000) now = t;
     var w;
     if (S.tool === 'highlighter') {
-      w = base * 3;
+      w = highlighterWidth(base);
+    } else if (S.tool === 'brush') {
+      w = base;
     } else if (S.tool === 'eraser') {
-      w = Math.max(12, base * 2.2);
+      // 笔速橡皮：以档位尺寸为下限，快速甩开时直径变大（上限 200）
+      var pts = S.drawing && S.drawing.points;
+      var last = pts && pts.length ? pts[pts.length - 1] : null;
+      var dist = last ? Math.sqrt(Math.pow(x - last.x, 2) + Math.pow(y - last.y, 2)) : 0;
+      var baseSize = Math.max(25, eraserBaseSize());
+      if (!S.eraseSize) S.eraseSize = baseSize;
+      var target = dist <= 30 ? dist * 2.33 + 2.33 : dist + 30;
+      target = Math.max(baseSize, Math.min(200, target));
+      S.eraseSize += (target - S.eraseSize) / 50;
+      if (S.eraseSize < baseSize) S.eraseSize = baseSize;
+      if (S.eraseSize > 200) S.eraseSize = 200;
+      w = Math.round(S.eraseSize * 10) / 10;
     } else {
       var raw = (pressure && pressure > 0) ? pressure : (pointerType === 'pen' ? 0.45 : 0.5);
       raw = Math.max(0.02, Math.min(1, raw));
       // 压感做一点低通，避免低价触控笔的抖动直接变成粗细锯齿
       S.pressure = S.pressure * 0.62 + raw * 0.38;
       var curve = Math.pow(Math.max(0.02, S.pressure), 0.82);
-      w = base * (0.35 + 1.15 * curve);
+      // 0.5 压力 = 标准宽度，压力越大越粗，参照 STP 的压感映射
+      w = base * (0.3 + 1.4 * curve);
     }
-    return { x: x, y: y, w: w };
+    return { x: x, y: y, w: w, p: pressure || 0.5, t: now };
   }
 
   function isPalm(e) {
@@ -1183,11 +1344,14 @@
     }
 
     S.pressure = (e.pressure && e.pressure > 0) ? e.pressure : 0.5;
-    var p = makePoint(e.clientX, e.clientY, e.pressure, e.pointerType);
+    if (S.tool === 'eraser') S.eraseSize = 0;
+    var p = makePoint(e.clientX, e.clientY, e.pressure, e.pointerType, e.timeStamp);
     S.drawing = {
       tool: S.tool,
       color: S.color,
       baseWidth: S.width,
+      taper: S.tool === 'pen' && S.taper,
+      eraserShape: S.eraserShape,
       points: [p]
     };
     e.preventDefault();
@@ -1219,7 +1383,7 @@
       var dx = ev.clientX - last.x;
       var dy = ev.clientY - last.y;
       if (dx * dx + dy * dy < 0.5) continue;
-      pts.push(makePoint(ev.clientX, ev.clientY, ev.pressure, e.pointerType));
+      pts.push(makePoint(ev.clientX, ev.clientY, ev.pressure, e.pointerType, ev.timeStamp));
       added = true;
     }
     if (added) schedule();
@@ -1240,6 +1404,18 @@
       ? (Math.abs(d.x2 - d.x1) > 2 || Math.abs(d.y2 - d.y1) > 2)
       : (d.points && d.points.length);
     if (valid) {
+      // 抬笔定格：用“点龄 = 抬笔时刻 − 点诞生时刻”重算笔锋宽度并写回，快速甩笔的末端不会被灌粗
+      if (d.taper && d.points && d.points.length) {
+        var up = performance.now();
+        for (var i = 0; i < d.points.length; i++) {
+          var pt = d.points[i];
+          var age = up - (pt.t || 0);
+          var f = age / INK_GROW_MS;
+          if (f < 0) f = 0;
+          if (f > 1) f = 1;
+          pt.w = Math.max(0.04, pt.w * f);
+        }
+      }
       var page = S.pages[S.page];
       page.strokes.push(d);
       page.redo.length = 0;
@@ -1247,6 +1423,8 @@
       syncUI();
       saveSoon();
     }
+    // 每次落笔的笔速橡皮从档位大小重新起步
+    S.eraseSize = 0;
   }
 
   function onUp(e) {
@@ -1954,12 +2132,12 @@
 
   function miniPoint(e) {
     var r = miniCanvas.getBoundingClientRect();
-    return makePoint(e.clientX - r.left, e.clientY - r.top, e.pressure, e.pointerType);
+    return makePoint(e.clientX - r.left, e.clientY - r.top, e.pressure, e.pointerType, e.timeStamp);
   }
 
   function miniDrawLive() {
     miniRedraw();
-    if (miniState.drawing) drawStroke(mctx, miniState.drawing, true);
+    if (miniState.drawing) drawStroke(mctx, miniState.drawing, true, performance.now());
   }
 
   miniCanvas.addEventListener('pointerdown', function (e) {
@@ -1978,7 +2156,12 @@
         x2: e.clientX - mr.left, y2: e.clientY - mr.top, points: []
       };
     } else {
-      miniState.drawing = { tool: S.tool, color: S.color, baseWidth: S.width, points: [miniPoint(e)] };
+      if (S.tool === 'eraser') S.eraseSize = 0;
+      miniState.drawing = {
+        tool: S.tool, color: S.color, baseWidth: S.width,
+        taper: S.tool === 'pen' && S.taper, eraserShape: S.eraserShape,
+        points: [miniPoint(e)]
+      };
     }
     e.preventDefault();
     miniDrawLive();
@@ -2005,7 +2188,7 @@
       var y = ev.clientY - r.top;
       var dx = x - last.x, dy = y - last.y;
       if (dx * dx + dy * dy < 0.5) continue;
-      pts.push(makePoint(x, y, ev.pressure, e.pointerType));
+      pts.push(makePoint(x, y, ev.pressure, e.pointerType, ev.timeStamp));
       added = true;
     }
     if (added) miniDrawLive();
@@ -2021,9 +2204,20 @@
       ? (Math.abs(d.x2 - d.x1) > 2 || Math.abs(d.y2 - d.y1) > 2)
       : (d.points && d.points.length));
     if (valid) {
+      if (d.taper && d.points && d.points.length) {
+        var mup = performance.now();
+        for (var mi = 0; mi < d.points.length; mi++) {
+          var mpt = d.points[mi];
+          var mf = (mup - (mpt.t || 0)) / INK_GROW_MS;
+          if (mf < 0) mf = 0;
+          if (mf > 1) mf = 1;
+          mpt.w = Math.max(0.04, mpt.w * mf);
+        }
+      }
       miniState.strokes.push(d);
       miniState.redo.length = 0;
     }
+    S.eraseSize = 0;
     miniRedraw();
     try { miniCanvas.releasePointerCapture(e.pointerId); } catch (err) {}
   }
@@ -2203,8 +2397,9 @@
               t: st.tool,
               c: st.color,
               w: st.baseWidth,
+              e: st.eraserShape || 'circle',
               p: st.points.map(function (pt) {
-                return [Math.round(pt.x), Math.round(pt.y), Math.round(pt.w)];
+                return [Math.round(pt.x * 10) / 10, Math.round(pt.y * 10) / 10, Math.round(pt.w * 10) / 10];
               })
             };
           }),
@@ -2254,6 +2449,7 @@
             tool: st.t || 'pen',
             color: st.c || '#1f2328',
             baseWidth: st.w || 6,
+            eraserShape: st.e || 'circle',
             points: (st.p || []).map(function (a) {
               return { x: a[0], y: a[1], w: a[2] };
             })
@@ -2318,14 +2514,48 @@
     elWidthDot.style.width = d + 'px';
     elWidthDot.style.height = d + 'px';
 
-    elSizeRange.value = S.width;
-    elSizeVal.textContent = S.width + ' px';
-    elSizePreview.style.width = Math.min(30, S.width) + 'px';
-    elSizePreview.style.height = Math.min(30, S.width) + 'px';
-    elSizePreview.style.background = S.color;
-    document.querySelectorAll('#sizePresets button').forEach(function (b) {
-      b.classList.toggle('on', parseFloat(b.dataset.size) === S.width);
+    var isEr = S.tool === 'eraser';
+    var sizeTitle = document.getElementById('sizeTitle');
+    if (sizeTitle) sizeTitle.textContent = isEr ? '橡皮大小' : '笔画粗细';
+    var rangeRow = document.getElementById('sizeRangeRow');
+    if (rangeRow) rangeRow.hidden = isEr;
+    var taperRow = document.getElementById('taperRow');
+    if (taperRow) taperRow.hidden = S.tool !== 'pen';
+    var eraserRow = document.getElementById('eraserRow');
+    if (eraserRow) eraserRow.hidden = !isEr;
+    var eraserPresets = document.getElementById('eraserPresets');
+    if (eraserPresets) eraserPresets.hidden = !isEr;
+    var eraserShapeRow = document.getElementById('eraserShapeRow');
+    if (eraserShapeRow) eraserShapeRow.hidden = !isEr;
+    document.querySelectorAll('#eraserPresets button').forEach(function (b) {
+      b.classList.toggle('on', parseInt(b.dataset.er, 10) === S.eraserPreset);
     });
+    document.querySelectorAll('#eraserShapeSeg button').forEach(function (b) {
+      b.classList.toggle('on', b.dataset.shape === S.eraserShape);
+    });
+    var taperToggle = document.getElementById('taperToggle');
+    if (taperToggle) taperToggle.checked = !!S.taper;
+
+    if (isEr) {
+      var bd = eraserBaseSize();
+      elSizeVal.textContent = ['很小', '小', '中', '大', '很大'][S.eraserPreset] + ' · ' + Math.round(bd) + 'px';
+      var pv = Math.max(6, Math.min(34, bd * 0.28));
+      elSizePreview.style.width = pv + 'px';
+      elSizePreview.style.height = pv + 'px';
+      elSizePreview.style.borderRadius = S.eraserShape === 'board' ? '4px' : '50%';
+      elSizePreview.style.background = '#c7ccd6';
+      document.querySelectorAll('#sizePresets button').forEach(function (b) { b.classList.remove('on'); });
+    } else {
+      elSizeRange.value = S.width;
+      elSizeVal.textContent = S.width + ' px';
+      elSizePreview.style.width = Math.min(30, S.width) + 'px';
+      elSizePreview.style.height = Math.min(30, S.width) + 'px';
+      elSizePreview.style.background = S.color;
+      elSizePreview.style.borderRadius = '50%';
+      document.querySelectorAll('#sizePresets button').forEach(function (b) {
+        b.classList.toggle('on', parseFloat(b.dataset.size) === S.width);
+      });
+    }
 
     var paperName = (PAPERS[paperOf(page)] || PAPERS.white).name;
     var paperVal = document.getElementById('paperVal');
@@ -2333,7 +2563,7 @@
     var shapeBtn = document.getElementById('shapeToolBtn');
     if (shapeBtn) {
       var sn = ({ line: '直线', arrow: '箭头', rect: '矩形', ellipse: '圆形', triangle: '三角形' })[S.shapeKind] || '图形';
-      shapeBtn.title = '图形：' + sn + ' (4)';
+      shapeBtn.title = '图形：' + sn + ' (5)';
     }
 
     var cl = document.getElementById('colorLevel');
@@ -2383,11 +2613,39 @@
   }
 
   function setWidth(w) {
-    S.width = Math.max(1, Math.min(30, w));
+    // 笔宽 0.5–20，0.5 一档，对齐 STP 的 InkWidth 范围
+    S.width = Math.max(0.5, Math.min(20, Math.round(w * 2) / 2));
     syncUI();
     updateCursorShape();
     saveSoon();
   }
+
+  // 笔锋开关 / 橡皮档位与形状
+  var taperToggle = document.getElementById('taperToggle');
+  if (taperToggle) {
+    taperToggle.addEventListener('change', function () {
+      S.taper = !!taperToggle.checked;
+      saveSoon();
+    });
+  }
+
+  document.querySelectorAll('#eraserPresets button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      S.eraserPreset = parseInt(b.dataset.er, 10) || 0;
+      syncUI();
+      updateCursorShape();
+      saveSoon();
+    });
+  });
+
+  document.querySelectorAll('#eraserShapeSeg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      S.eraserShape = b.dataset.shape || 'circle';
+      syncUI();
+      updateCursorShape();
+      saveSoon();
+    });
+  });
 
   /* ---------------- 颜色与粗细弹层 ---------------- */
 
@@ -3018,9 +3276,9 @@
 
   function helpRows() {
     return [
-      ['硬笔 / 荧光笔 / 橡皮', '<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>'],
-      ['图形 / 骰子', '<kbd>4</kbd> <kbd>D</kbd>'],
-      ['掷骰子（骰子打开时）', '<kbd>空格</kbd> / <kbd>5</kbd>'],
+      ['硬笔 / 软笔 / 荧光笔 / 橡皮', '<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd>'],
+      ['图形 / 骰子', '<kbd>5</kbd> <kbd>D</kbd>'],
+      ['掷骰子（骰子打开时）', '<kbd>空格</kbd>'],
       ['课堂计时器', '<kbd>T</kbd>'],
       ['撤销 / 重做', '<kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd>'],
       ['调粗 / 调细', '<kbd>[</kbd> / <kbd>]</kbd>'],
@@ -3039,7 +3297,7 @@
     closePops();
     showDialog({
       title: 'ClassBoard 课堂白板',
-      sub: 'v1.4 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：新增可掷 1–3 颗的课堂骰子，笔色深浅增加档位快捷键，保留墨黑/墨绿/深灰黑板背景、课堂计时器、PDF / 图片批注、板中板、图形、页面总览、专注模式与截屏批注。',
+      sub: 'v1.5 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：按 STP 笔感重做笔引擎——硬笔支持压感与时间笔锋，新增等宽软笔，荧光笔等宽半透明，橡皮支持五档大小、圆形/黑板擦与笔速放大；保留墨黑/墨绿/深灰黑板、课堂骰子、计时器、PDF / 图片批注、板中板、页面总览、专注模式与截屏批注。',
       rows: helpRows() +
         '<div class="row"><span>图形</span><span>选图形后拖动画出，按住 <kbd>Shift</kbd> 画正</span></div>' +
         '<div class="row"><span>页面总览</span><span>左上角四格按钮；可复制、删除、跳转</span></div>' +
@@ -3050,6 +3308,9 @@
         '<div class="row"><span>截屏批注</span><span>右上角显示器按钮，允许屏幕共享后截成底图</span></div>' +
         '<div class="row"><span>粘贴截图</span><span><kbd>Win</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> 截图后按 <kbd>Ctrl</kbd>+<kbd>V</kbd></span></div>' +
         '<div class="row"><span>工程文件</span><span>底部「更多」→ 保存 / 打开 .board</span></div>' +
+        '<div class="row"><span>笔型</span><span>硬笔：压感 + 时间笔锋（<kbd>1</kbd>）；软笔：等宽平滑不吃压力（<kbd>2</kbd>）；荧光笔：等宽半透明（<kbd>3</kbd>）</span></div>' +
+        '<div class="row"><span>笔宽 / 笔锋</span><span>底部粗细按钮调整 0.5–20 px；面板里可开关「时间笔锋」</span></div>' +
+        '<div class="row"><span>橡皮</span><span><kbd>4</kbd> 切换；粗细面板里选五档大小与圆形 / 黑板擦，快速擦动时自动变大</span></div>' +
         '<div class="row"><span>手写笔</span><span>支持 Windows Ink 压感、低延迟原始点与手掌抑制</span></div>' +
         '<div class="row"><span>板中板</span><span>标题栏可拖动，右下角缩放，右上角最大化</span></div>',
       extra: {
@@ -3073,18 +3334,22 @@
 
   var cursorKey = '';
   function updateCursorShape() {
-    var size;
-    if (S.tool === 'eraser') size = Math.max(14, S.width * 2.2);
-    else if (S.tool === 'highlighter') size = Math.max(10, S.width * 3);
-    else if (S.tool === 'shape') size = 12;
-    else size = Math.max(8, S.width);
+    var size, radius;
+    if (S.tool === 'eraser') {
+      size = Math.max(12, Math.min(150, eraserBaseSize()));
+      radius = S.eraserShape === 'board' ? '6px' : '50%';
+    } else if (S.tool === 'highlighter') { size = highlighterWidth(S.width); radius = '50%'; }
+    else if (S.tool === 'brush') { size = Math.max(8, S.width); radius = '50%'; }
+    else if (S.tool === 'shape') { size = 12; radius = '50%'; }
+    else { size = Math.max(8, S.width); radius = '50%'; }
     var color = S.tool === 'eraser' ? '#6b7280' : S.color;
-    var key = size + '|' + color;
+    var key = size + '|' + color + '|' + radius;
     if (key === cursorKey) return;
     cursorKey = key;
     cursor.style.width = size + 'px';
     cursor.style.height = size + 'px';
     cursor.style.color = color;
+    cursor.style.borderRadius = radius;
   }
 
   window.addEventListener('pointermove', function (e) {
@@ -3118,13 +3383,13 @@
     if (mod && k.toLowerCase() === 's') { e.preventDefault(); exportPNG(); return; }
 
     if (k === '1') { setTool('pen'); return; }
-    if (k === '2') { setTool('highlighter'); return; }
-    if (k === '3') { setTool('eraser'); return; }
-    if (k === '4') { setTool('shape'); openShapePop(); return; }
+    if (k === '2') { setTool('brush'); return; }
+    if (k === '3') { setTool('highlighter'); return; }
+    if (k === '4') { setTool('eraser'); return; }
+    if (k === '5') { setTool('shape'); openShapePop(); return; }
     if (k === 'd' || k === 'D') { toggleDice(); return; }
-    if (k === '5' || k === ' ') {
+    if (k === ' ') {
       if (!diceCard.hidden) { e.preventDefault(); rollDice(); }
-      else if (k === '5') { e.preventDefault(); toggleDice(true); }
       return;
     }
     if (k === 't' || k === 'T') { openTimer(); return; }
@@ -3133,8 +3398,8 @@
       setFocus(!document.body.classList.contains('focus'));
       return;
     }
-    if (k === '[') { setWidth(S.width - 1); return; }
-    if (k === ']') { setWidth(S.width + 1); return; }
+    if (k === '[') { setWidth(S.width - 0.5); return; }
+    if (k === ']') { setWidth(S.width + 0.5); return; }
     if (k === 'f' || k === 'F') {
       if (!document.fullscreenElement) document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
       else document.exitFullscreen && document.exitFullscreen();
