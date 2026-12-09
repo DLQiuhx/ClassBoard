@@ -883,7 +883,7 @@
   var INK_GROW_MS = 52;
 
   function taperWidth(s, p, now) {
-    var w = p.w || (s.baseWidth || 6);
+    var w = (typeof p.w === 'number') ? p.w : (s.baseWidth || 6);
     if (!s.taper) return w;
     var age = now - (p.t || 0);
     if (age < 0) age = 0;
@@ -893,9 +893,11 @@
   }
 
   function pointWidth(s, p, now) {
-    if (s.tool === 'eraser') return p.w || Math.max(12, (s.baseWidth || 6) * 2.2);
+    if (s.tool === 'eraser') {
+      return (typeof p.w === 'number') ? p.w : Math.max(12, (s.baseWidth || 6) * 2.2);
+    }
     if (now !== undefined && now !== null) return taperWidth(s, p, now);
-    return p.w || (s.baseWidth || 6);
+    return (typeof p.w === 'number') ? Math.max(0.04, p.w) : (s.baseWidth || 6);
   }
 
   // 荧光笔：等宽，笔头比硬笔宽不少（参照 STP 的 30+2w 长条笔尖，按屏幕密度折中）
@@ -2027,7 +2029,7 @@
           return { tool: 'shape', shape: st.shape, x1: st.x1, y1: st.y1, x2: st.x2, y2: st.y2, color: st.color, baseWidth: st.baseWidth };
         }
         return {
-          tool: st.tool, color: st.color, baseWidth: st.baseWidth,
+          tool: st.tool, color: st.color, baseWidth: st.baseWidth, eraserShape: st.eraserShape || 'circle',
           points: st.points.map(function (pt) { return { x: pt.x, y: pt.y, w: pt.w }; })
         };
       }),
