@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#ffffff" />
-<title>ClassBoard v1.5 · 课堂白板</title>
+<title>ClassBoard v1.6 · 课堂白板</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232c6bed'/%3E%3Cpath d='M9 22l2-6 8-8 4 4-8 8-6 2z' fill='white'/%3E%3C/svg%3E">
 <style>
   :root{
@@ -159,6 +159,61 @@
   .eraser-presets button.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
   .penrow[hidden],.eraser-presets[hidden],#sizeRangeRow[hidden]{display:none!important;}
 
+  /* ---------- v1.6：函数图像面板 ---------- */
+  .funccard{
+    position:fixed;right:22px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:38;
+    width:336px;max-height:calc(100vh - 190px);overflow:auto;
+    padding:12px 14px 14px;border-radius:18px;background:rgba(255,255,255,.97);
+    border:1px solid rgba(15,23,42,.08);
+    box-shadow:0 18px 46px rgba(15,23,42,.16),0 2px 6px rgba(15,23,42,.06);
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    animation:diceIn .18s ease-out;
+  }
+  .func-head{display:flex;align-items:center;gap:8px;cursor:move;touch-action:none;margin-bottom:4px;}
+  .func-title{font-size:13px;font-weight:800;color:#1f2328;letter-spacing:.4px;}
+  .func-sub{font-size:11px;color:#9aa1ab;margin-left:2px;flex:1;}
+  .func-row{display:flex;align-items:center;gap:8px;margin-top:7px;}
+  .func-dot{width:15px;height:15px;border-radius:50%;flex:0 0 auto;box-shadow:inset 0 0 0 2px #fff,0 0 0 1px rgba(15,23,42,.14);}
+  .func-input{
+    flex:1;min-width:0;height:34px;border:1px solid #e6e9ef;border-radius:9px;background:#fff;
+    padding:0 10px;font-size:13px;color:#1f2328;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+    outline:none;transition:border-color .12s,box-shadow .12s;
+  }
+  .func-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(59,130,246,.12);}
+  .func-examples{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 2px;}
+  .func-examples button{
+    height:26px;padding:0 9px;border:1px solid #e9ebf0;background:#fff;border-radius:8px;
+    font-size:11px;color:#6b7280;cursor:pointer;font-family:inherit;
+  }
+  .func-examples button:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
+  .func-range{display:flex;align-items:center;gap:6px;margin-top:9px;font-size:11.5px;color:#6b7280;}
+  .func-range span{flex:0 0 auto;}
+  .func-range input[type=number]{
+    width:64px;height:30px;border:1px solid #e6e9ef;border-radius:8px;background:#fff;
+    padding:0 6px;font-size:12px;color:#1f2328;text-align:center;font-family:inherit;outline:none;
+  }
+  .func-range input[type=number]:focus{border-color:var(--accent);}
+  .func-range input[type=number]:disabled{background:#f5f6f9;color:#a3a9b3;}
+  .func-range i{font-style:normal;color:#a3a9b3;}
+  .func-auto{display:flex;align-items:center;gap:4px;margin-left:auto;font-size:11px;color:#6b7280;cursor:pointer;}
+  .func-auto input{width:13px;height:13px;accent-color:var(--accent);}
+  .func-presets{display:flex;gap:6px;margin-top:6px;margin-left:38px;}
+  .func-presets button{
+    height:23px;padding:0 8px;border:1px solid #eceef3;background:#fff;border-radius:7px;
+    font-size:10.5px;color:#8a9099;cursor:pointer;font-family:inherit;
+  }
+  .func-presets button:hover{border-color:var(--accent);color:var(--accent);}
+  .func-toggles{display:flex;gap:14px;margin-top:10px;font-size:11.5px;color:#4b5563;}
+  .func-toggles label{display:flex;align-items:center;gap:5px;cursor:pointer;}
+  .func-toggles input{width:13px;height:13px;accent-color:var(--accent);}
+  .func-msg{min-height:15px;margin-top:7px;font-size:11px;color:#c24141;line-height:1.4;}
+  .func-actions{display:flex;gap:8px;margin-top:8px;}
+  .func-actions .btn{flex:1;height:34px;border-radius:9px;font-size:12.5px;}
+  .func-hint{margin-top:8px;font-size:10.5px;color:#a0a6b0;line-height:1.5;}
+
+  body.tool-func #board{cursor:grab;}
+  body.tool-func.grabbing #board{cursor:grabbing;}
+
   /* ---------- 笔尖光标 ---------- */
   #penCursor{
     position:fixed;left:0;top:0;pointer-events:none;z-index:15;display:none;
@@ -194,7 +249,8 @@
   .dialog .sub{margin:0 0 18px;color:var(--muted);font-size:12.5px;line-height:1.6;flex:0 0 auto;}
   .dialog .rows{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;flex:1 1 auto;min-height:0;overflow:auto;padding-right:2px;}
   .row{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:13px;color:#3f4650;}
-  .row span:last-child{color:var(--muted);}
+  .row span:first-child{flex:0 0 auto;white-space:nowrap;}
+  .row span:last-child{color:var(--muted);text-align:right;}
   kbd{
     font-family:inherit;font-size:11.5px;background:#f4f5f7;border:1px solid #e3e5ea;border-bottom-width:2px;
     border-radius:5px;padding:2px 6px;color:#4b5563;white-space:nowrap;
@@ -586,6 +642,9 @@
   <button class="tbtn" data-tool="shape" id="shapeToolBtn" title="图形 (5)">
     <svg viewBox="0 0 24 24"><rect x="4" y="9" width="9" height="9" rx="1.2"/><path d="M13 9l7-4"/><path d="M13 18l7-4"/><circle cx="20" cy="5" r="1.4"/></svg>
   </button>
+  <button class="tbtn" data-tool="func" id="funcToolBtn" title="函数图像 (6)">
+    <svg viewBox="0 0 24 24"><path d="M4.5 19.5V4.5"/><path d="M4.5 19.5h15"/><path d="M7 16.5c2.6-.6 4.2-11 6.6-11 1.9 0 2.8 2.6 3.7 5.2.9 2.6 1.9 5.6 4.7 5.6"/><path d="M4.5 7.5h1.6M4.5 13h1.2M11 19.5v-1.4M17 19.5v-1.2"/></svg>
+  </button>
   <button class="tbtn dice-btn" id="diceBtn" title="骰子 (D)" aria-label="打开骰子">
     <svg viewBox="0 0 24 24"><rect x="3.6" y="3.6" width="16.8" height="16.8" rx="3.4"/><circle cx="8.6" cy="8.6" r="1.5" fill="currentColor" stroke="none"/><circle cx="15.4" cy="8.6" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="8.6" cy="15.4" r="1.5" fill="currentColor" stroke="none"/><circle cx="15.4" cy="15.4" r="1.5" fill="currentColor" stroke="none"/></svg>
   </button>
@@ -683,6 +742,54 @@
   <div class="dice-stage" id="diceStage"></div>
   <div class="dice-sum" id="diceSum">点数 1</div>
   <button class="dice-roll" id="diceRoll">掷骰子</button>
+</div>
+
+<div class="funccard" id="funcCard" hidden>
+  <div class="func-head">
+    <span class="func-title">函数图像</span>
+    <span class="func-sub">y = f(x)</span>
+    <button class="dice-close" id="funcClose" title="关闭">×</button>
+  </div>
+  <div class="func-row"><span class="func-dot" style="background:#2c6bed"></span><input class="func-input" id="funcExpr0" placeholder="如 2x+1" autocomplete="off" spellcheck="false"></div>
+  <div class="func-row"><span class="func-dot" style="background:#e5484d"></span><input class="func-input" id="funcExpr1" placeholder="如 x^2" autocomplete="off" spellcheck="false"></div>
+  <div class="func-row"><span class="func-dot" style="background:#12a594"></span><input class="func-input" id="funcExpr2" placeholder="如 sin(x)" autocomplete="off" spellcheck="false"></div>
+  <div class="func-examples" id="funcExamples">
+    <button data-ex="2x+1">一次</button>
+    <button data-ex="x^2">二次</button>
+    <button data-ex="1/x">反比例</button>
+    <button data-ex="sin(x)">正弦</button>
+    <button data-ex="log(x)">对数</button>
+  </div>
+  <div class="func-range">
+    <span>x 范围</span>
+    <input id="funcXmin" type="number" step="any" value="-10">
+    <i>~</i>
+    <input id="funcXmax" type="number" step="any" value="10">
+  </div>
+  <div class="func-presets" id="funcPresets">
+    <button data-range="-10,10">-10~10</button>
+    <button data-range="-5,5">-5~5</button>
+    <button data-range="0,10">0~10</button>
+  </div>
+  <div class="func-range">
+    <span>y 范围</span>
+    <label class="func-auto"><input type="checkbox" id="funcAutoY" checked><span>自动</span></label>
+    <input id="funcYmin" type="number" step="any" value="-5">
+    <i>~</i>
+    <input id="funcYmax" type="number" step="any" value="5">
+  </div>
+  <div class="func-toggles">
+    <label><input type="checkbox" id="funcGrid" checked><span>网格</span></label>
+    <label><input type="checkbox" id="funcAxes" checked><span>坐标轴</span></label>
+    <label><input type="checkbox" id="funcTick" checked><span>刻度</span></label>
+    <label><input type="checkbox" id="funcEqual"><span>等比</span></label>
+  </div>
+  <div class="func-msg" id="funcMsg"></div>
+  <div class="func-actions">
+    <button class="btn primary" id="funcApply">绘制图像</button>
+    <button class="btn" id="funcDelete">删除</button>
+  </div>
+  <div class="func-hint">拖动图像可移动，右下角小方块可缩放；每条曲线颜色对应左侧圆点，留空即不画。</div>
 </div>
 
 <div class="popover morebox" id="morePop">
@@ -828,12 +935,15 @@
     penAt: 0,
     penSeen: false,
     pressure: 0.5,
+    graphDrag: null,
+    gpid: null,
+    graphRaf: 0,
     saveTimer: 0,
     raf: 0,
     paper: 'white'
   };
 
-  function newPage() { return { strokes: [], redo: [], bg: null, bgImg: null, paper: 'white' }; }
+  function newPage() { return { strokes: [], redo: [], bg: null, bgImg: null, paper: 'white', graph: null }; }
 
   var DPR = 1, W = 0, H = 0;
 
@@ -1198,6 +1308,431 @@
     ctx.drawImage(img, bg.x, bg.y, bg.w, bg.h);
   }
 
+  /* ---------------- v1.6：函数图像 ---------------- */
+
+  var FUNC_COLORS = ['#2c6bed', '#e5484d', '#12a594'];
+
+  var FUNC_MAP = {
+    sin: Math.sin, cos: Math.cos, tan: Math.tan,
+    cot: function (v) { return 1 / Math.tan(v); },
+    asin: Math.asin, acos: Math.acos, atan: Math.atan,
+    arcsin: Math.asin, arccos: Math.acos, arctan: Math.atan,
+    sqrt: Math.sqrt, abs: Math.abs,
+    ln: Math.log,
+    log: function (v) { return Math.log(v) / Math.LN10; },
+    lg: function (v) { return Math.log(v) / Math.LN10; },
+    log2: function (v) { return Math.log(v) / Math.LN2; },
+    exp: Math.exp,
+    floor: Math.floor, ceil: Math.ceil, round: Math.round,
+    sign: function (v) { return v > 0 ? 1 : (v < 0 ? -1 : 0); },
+    sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh
+  };
+
+  function tokenizeFunc(src) {
+    var s = String(src);
+    var toks = [];
+    var i = 0;
+    while (i < s.length) {
+      var c = s[i];
+      if (/\s/.test(c)) { i++; continue; }
+      if (/[0-9.]/.test(c)) {
+        var j = i;
+        while (j < s.length && /[0-9.]/.test(s[j])) j++;
+        var raw = s.slice(i, j);
+        if (!/^(\d+(\.\d*)?|\.\d+)$/.test(raw)) throw new Error('数字写法有误');
+        var num = parseFloat(raw);
+        if (!isFinite(num)) throw new Error('数字写法有误');
+        toks.push({ t: 'num', v: num });
+        i = j;
+        continue;
+      }
+      if (/[a-zA-Z_]/.test(c)) {
+        var k = i;
+        while (k < s.length && /[a-zA-Z_0-9]/.test(s[k])) k++;
+        toks.push({ t: 'id', v: s.slice(i, k).toLowerCase() });
+        i = k;
+        continue;
+      }
+      if ('+-*/^(),|'.indexOf(c) >= 0) {
+        toks.push({ t: c });
+        i++;
+        continue;
+      }
+      throw new Error('不认识的字符「' + c + '」');
+    }
+    return toks;
+  }
+
+  function FuncParser(tokens) {
+    this.tokens = tokens;
+    this.i = 0;
+  }
+  FuncParser.prototype.peek = function () { return this.tokens[this.i]; };
+  FuncParser.prototype.next = function () { return this.tokens[this.i++]; };
+  FuncParser.prototype.expect = function (type) {
+    var t = this.next();
+    if (!t || t.t !== type) throw new Error('缺少「' + type + '」');
+    return t;
+  };
+  FuncParser.prototype.startsPrimary = function (t) {
+    return !!t && (t.t === 'num' || t.t === 'id' || t.t === '(');
+  };
+  FuncParser.prototype.parse = function () {
+    var fn = this.parseExpr();
+    if (this.i < this.tokens.length) throw new Error('表达式没有解析完');
+    return fn;
+  };
+  FuncParser.prototype.parseExpr = function () {
+    var fn = this.parseTerm();
+    while (true) {
+      var t = this.peek();
+      if (!t || (t.t !== '+' && t.t !== '-')) break;
+      this.next();
+      var rhs = this.parseTerm();
+      fn = (function (a, b, op) {
+        return function (x) { return op === '+' ? a(x) + b(x) : a(x) - b(x); };
+      })(fn, rhs, t.t);
+    }
+    return fn;
+  };
+  FuncParser.prototype.parseTerm = function () {
+    var fn = this.parseUnary();
+    while (true) {
+      var t = this.peek();
+      if (!t) break;
+      if (t.t === '*' || t.t === '/') {
+        this.next();
+        var rhs = this.parseUnary();
+        fn = (function (a, b, op) {
+          return function (x) { return op === '*' ? a(x) * b(x) : a(x) / b(x); };
+        })(fn, rhs, t.t);
+      } else if (this.startsPrimary(t)) {
+        // 隐式乘法：2x、3(x+1)、x sin(x)
+        var rhs2 = this.parseUnary();
+        fn = (function (a, b) { return function (x) { return a(x) * b(x); }; })(fn, rhs2);
+      } else {
+        break;
+      }
+    }
+    return fn;
+  };
+  FuncParser.prototype.parseUnary = function () {
+    var t = this.peek();
+    if (t && (t.t === '-' || t.t === '+')) {
+      this.next();
+      var f = this.parseUnary();
+      if (t.t === '-') return function (x) { return -f(x); };
+      return f;
+    }
+    return this.parsePower();
+  };
+  FuncParser.prototype.parsePower = function () {
+    var base = this.parsePrimary();
+    var t = this.peek();
+    if (t && t.t === '^') {
+      this.next();
+      var exp = this.parseUnary();
+      return function (x) { return Math.pow(base(x), exp(x)); };
+    }
+    return base;
+  };
+  FuncParser.prototype.parsePrimary = function () {
+    var t = this.next();
+    if (!t) throw new Error('表达式不完整');
+    if (t.t === 'num') {
+      var v = t.v;
+      return function () { return v; };
+    }
+    if (t.t === 'id') {
+      var name = t.v;
+      if (name === 'x') return function (x) { return x; };
+      if (name === 'pi') return function () { return Math.PI; };
+      if (name === 'e') return function () { return Math.E; };
+      var fn = FUNC_MAP[name];
+      if (!fn) throw new Error('不认识的函数「' + name + '」');
+      if (this.peek() && this.peek().t === '(') {
+        this.next();
+        var arg = this.parseExpr();
+        this.expect(')');
+        return function (x) { return fn(arg(x)); };
+      }
+      throw new Error('函数「' + name + '」后面要加括号');
+    }
+    if (t.t === '(') {
+      var e = this.parseExpr();
+      this.expect(')');
+      return e;
+    }
+    if (t.t === '|') {
+      var e2 = this.parseExpr();
+      this.expect('|');
+      return function (x) { return Math.abs(e2(x)); };
+    }
+    throw new Error('表达式有误');
+  };
+
+  function compileFunc(text) {
+    var src = String(text == null ? '' : text).trim();
+    if (!src) throw new Error('表达式为空');
+    src = src.replace(/^y\s*=\s*/i, '').replace(/^f\s*\(\s*x\s*\)\s*=\s*/i, '');
+    if (!src) throw new Error('等号后面没有内容');
+    if (/=/.test(src)) throw new Error('只支持 y=... 的形式，不能含有等号');
+    src = src.replace(/π/g, 'pi').replace(/√/g, 'sqrt')
+      .replace(/×/g, '*').replace(/÷/g, '/').replace(/－/g, '-').replace(/＋/g, '+')
+      .replace(/（/g, '(').replace(/）/g, ')').replace(/，/g, ',')
+      .replace(/²/g, '^2').replace(/³/g, '^3');
+    var toks = tokenizeFunc(src);
+    if (!toks.length) throw new Error('表达式为空');
+    return new FuncParser(toks).parse();
+  }
+
+  function niceStep(range, count) {
+    var raw = range / Math.max(1, count);
+    if (!(raw > 0)) return 1;
+    var p = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10));
+    var m = raw / p;
+    var mult = m <= 1 ? 1 : (m <= 2 ? 2 : (m <= 5 ? 5 : 10));
+    return mult * p;
+  }
+
+  function fmtTick(v, step) {
+    if (Math.abs(v) < 1e-9) return '0';
+    var dec = step >= 1 ? 0 : Math.min(4, Math.ceil(-Math.log(step) / Math.LN10));
+    var s = v.toFixed(dec);
+    if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
+    return s;
+  }
+
+  function autoYRange(exprs, xmin, xmax, equal, gw, gh) {
+    var vals = [];
+    exprs.forEach(function (ex) {
+      var fn;
+      try { fn = compileFunc(ex.text); } catch (e) { return; }
+      for (var i = 0; i <= 240; i++) {
+        var x = xmin + (xmax - xmin) * i / 240;
+        var y;
+        try { y = fn(x); } catch (e) { continue; }
+        if (isFinite(y) && Math.abs(y) < 1e9) vals.push(y);
+      }
+    });
+    if (!vals.length) return [-5, 5];
+    vals.sort(function (a, b) { return a - b; });
+    var lo = vals[Math.floor((vals.length - 1) * 0.03)];
+    var hi = vals[Math.floor((vals.length - 1) * 0.97)];
+    var span = hi - lo;
+    if (!(span > 1e-6)) {
+      span = Math.max(1, Math.abs(lo) * 0.2);
+      lo -= span / 2; hi += span / 2;
+    }
+    lo -= span * 0.08; hi += span * 0.08;
+    if (lo > 0 && lo < (hi - lo) * 0.35) lo = 0;
+    if (hi < 0 && -hi < (hi - lo) * 0.35) hi = 0;
+    if (equal && gw > 0 && gh > 0) {
+      var target = (xmax - xmin) * gh / gw;
+      var mid = (lo < 0 && hi > 0) ? 0 : (lo + hi) / 2;
+      lo = mid - target / 2;
+      hi = mid + target / 2;
+    }
+    return [lo, hi];
+  }
+
+  function graphPalette(page) {
+    var dark = isDarkPaper(paperOf(page));
+    return dark ? {
+      axis: 'rgba(242,246,243,.92)', grid: 'rgba(242,246,243,.16)',
+      text: 'rgba(242,246,243,.86)', tick: 'rgba(242,246,243,.62)'
+    } : {
+      axis: 'rgba(31,35,40,.82)', grid: 'rgba(31,35,40,.10)',
+      text: 'rgba(31,35,40,.78)', tick: 'rgba(31,35,40,.58)'
+    };
+  }
+
+  function drawFuncGraph(ctx, page) {
+    var g = page && page.graph;
+    if (!g || g.w < 40 || g.h < 30) return;
+    var gw = g.w, gh = g.h;
+    var xspan = g.xmax - g.xmin, yspan = g.ymax - g.ymin;
+    if (!(xspan > 0) || !(yspan > 0)) return;
+    var c = graphPalette(page);
+    var paperFill = (PAPERS[paperOf(page)] || {}).fill || '#ffffff';
+    function haloText(txt, tx, ty, color) {
+      var oldStroke = ctx.strokeStyle, oldFill = ctx.fillStyle, oldLW = ctx.lineWidth;
+      ctx.strokeStyle = paperFill;
+      ctx.lineWidth = 3.5;
+      ctx.strokeText(txt, tx, ty);
+      ctx.fillStyle = color;
+      ctx.fillText(txt, tx, ty);
+      ctx.strokeStyle = oldStroke;
+      ctx.fillStyle = oldFill;
+      ctx.lineWidth = oldLW;
+    }
+
+    ctx.save();
+    ctx.translate(g.x, g.y);
+    ctx.beginPath();
+    ctx.rect(0, 0, gw, gh);
+    ctx.clip();
+
+    function X(x) { return (x - g.xmin) / xspan * gw; }
+    function Y(y) { return (g.ymax - y) / yspan * gh; }
+
+    var xstep = niceStep(xspan, Math.max(2, Math.round(gw / 64)));
+    var ystep = niceStep(yspan, Math.max(2, Math.round(gh / 64)));
+
+    if (g.grid !== false) {
+      ctx.strokeStyle = c.grid;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      var xv = Math.ceil(g.xmin / xstep) * xstep;
+      for (var gi = 0; xv <= g.xmax + 1e-9 && gi < 400; gi++, xv += xstep) {
+        if (Math.abs(xv) < xstep * 1e-4) continue;
+        var gx = X(xv);
+        ctx.moveTo(gx, 0); ctx.lineTo(gx, gh);
+      }
+      var yv = Math.ceil(g.ymin / ystep) * ystep;
+      for (var gj = 0; yv <= g.ymax + 1e-9 && gj < 400; gj++, yv += ystep) {
+        if (Math.abs(yv) < ystep * 1e-4) continue;
+        var gy = Y(yv);
+        ctx.moveTo(0, gy); ctx.lineTo(gw, gy);
+      }
+      ctx.stroke();
+    }
+
+    var hasX = g.xmin <= 0 && g.xmax >= 0;
+    var hasY = g.ymin <= 0 && g.ymax >= 0;
+    var x0 = X(0), y0 = Y(0);
+
+    if (g.axes !== false) {
+      ctx.strokeStyle = c.axis;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      if (hasX) { ctx.moveTo(0, y0); ctx.lineTo(gw, y0); }
+      if (hasY) { ctx.moveTo(x0, 0); ctx.lineTo(x0, gh); }
+      ctx.stroke();
+      // 轴端箭头
+      ctx.fillStyle = c.axis;
+      if (hasX) {
+        ctx.beginPath(); ctx.moveTo(gw, y0); ctx.lineTo(gw - 8, y0 - 4); ctx.lineTo(gw - 8, y0 + 4); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(0, y0); ctx.lineTo(8, y0 - 4); ctx.lineTo(8, y0 + 4); ctx.closePath(); ctx.fill();
+        ctx.font = '600 12px ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif';
+        haloText('x', gw - 16, y0 - 9, c.axis);
+      }
+      if (hasY) {
+        ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0 - 4, 8); ctx.lineTo(x0 + 4, 8); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x0, gh); ctx.lineTo(x0 - 4, gh - 8); ctx.lineTo(x0 + 4, gh - 8); ctx.closePath(); ctx.fill();
+        ctx.font = '600 12px ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif';
+        haloText('y', x0 + 8, 14, c.axis);
+      }
+    }
+
+    if (g.tick !== false) {
+      ctx.fillStyle = c.tick;
+      ctx.strokeStyle = c.tick;
+      ctx.font = '11px ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      var labelY = hasX ? Math.min(gh - 16, y0 + 6) : gh - 16;
+      var xv2 = Math.ceil(g.xmin / xstep) * xstep;
+      for (var ti = 0; xv2 <= g.xmax + 1e-9 && ti < 400; ti++, xv2 += xstep) {
+        var tx = X(xv2);
+        ctx.beginPath(); ctx.moveTo(tx, labelY - 4); ctx.lineTo(tx, labelY - 1); ctx.stroke();
+        if (Math.abs(xv2) > xstep * 1e-4 && tx > 12 && tx < gw - 12) haloText(fmtTick(xv2, xstep), tx, labelY, c.tick);
+      }
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      var labelX = hasY ? Math.max(26, x0 - 6) : 26;
+      var yv2 = Math.ceil(g.ymin / ystep) * ystep;
+      for (var tj = 0; yv2 <= g.ymax + 1e-9 && tj < 400; tj++, yv2 += ystep) {
+        var ty = Y(yv2);
+        ctx.beginPath(); ctx.moveTo(labelX + 2, ty); ctx.lineTo(labelX + 5, ty); ctx.stroke();
+        if (Math.abs(yv2) > ystep * 1e-4 && ty > 10 && ty < gh - 10) haloText(fmtTick(yv2, ystep), labelX, ty, c.tick);
+      }
+      if (hasX && hasY && x0 > 22 && x0 < gw - 16 && y0 > 12 && y0 < gh - 16) {
+        ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+        haloText('O', x0 - 5, y0 + 4, c.tick);
+      }
+    }
+
+    // 曲线
+    var steps = Math.max(80, Math.min(1600, Math.round(gw)));
+    g.exprs.forEach(function (ex) {
+      var fn;
+      try { fn = compileFunc(ex.text); } catch (e) { return; }
+      ctx.strokeStyle = ex.color || '#2c6bed';
+      ctx.lineWidth = 2.4;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      var started = false, lastSy = 0, lastX = g.xmin;
+      for (var i = 0; i <= steps; i++) {
+        var x = g.xmin + xspan * i / steps;
+        var y;
+        try { y = fn(x); } catch (e) { y = NaN; }
+        if (!isFinite(y)) { started = false; continue; }
+        var sy = Y(y);
+        if (sy < -gh * 2 || sy > gh * 3) { started = false; continue; }
+        var sx = i / steps * gw;
+        if (!started) {
+          ctx.moveTo(sx, sy);
+          started = true;
+        } else {
+          // 相邻两点间取中点探测：真曲线中点应接近两端，渐近线会飞出画面
+          var ymid = fn((lastX + x) / 2);
+          var midOut = !isFinite(ymid) || Math.abs(Y(ymid)) > gh * 2;
+          if (midOut || Math.abs(sy - lastSy) > gh * 0.9) {
+            ctx.moveTo(sx, sy);
+          } else {
+            ctx.lineTo(sx, sy);
+          }
+        }
+        lastSy = sy;
+        lastX = x;
+      }
+      ctx.stroke();
+    });
+
+    ctx.restore();
+  }
+
+  function drawGraphChrome(ctx) {
+    if (S.tool !== 'func') return;
+    var page = S.pages[S.page];
+    var g = page && page.graph;
+    if (!g) return;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(59,130,246,.92)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([7, 5]);
+    ctx.strokeRect(g.x, g.y, g.w, g.h);
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = 'rgba(59,130,246,.95)';
+    ctx.beginPath();
+    ctx.rect(g.x + g.w - 9, g.y + g.h - 9, 12, 12);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function graphHit(g, x, y) {
+    if (!g) return '';
+    var pad = 8;
+    if (x < g.x - pad || x > g.x + g.w + pad || y < g.y - pad || y > g.y + g.h + pad) return '';
+    if (x >= g.x + g.w - 26 && y >= g.y + g.h - 26) return 'resize';
+    return 'move';
+  }
+
+  function redrawGraphBg() {
+    var page = S.pages[S.page];
+    if (!page) return;
+    clearBg();
+    drawPaper(bgctx, page);
+    drawBackground(bgctx, page);
+    drawFuncGraph(bgctx, page);
+    clearLive();
+    drawGraphChrome(lctx);
+  }
+
   function attachBg(page, bg) {
     page.bg = bg;
     page.bgImg = null;
@@ -1219,9 +1754,11 @@
     if (page) {
       drawPaper(bgctx, page);
       drawBackground(bgctx, page);
+      drawFuncGraph(bgctx, page);
       for (var i = 0; i < page.strokes.length; i++) drawStroke(bctx, page.strokes[i], false);
     }
     clearLive();
+    drawGraphChrome(lctx);
   }
 
   function drawLive() {
@@ -1233,6 +1770,8 @@
       } else {
         drawStroke(lctx, S.drawing, true, performance.now());
       }
+    } else {
+      drawGraphChrome(lctx);
     }
   }
 
@@ -1332,6 +1871,24 @@
       S.penAt = performance.now();
     }
 
+    if (S.tool === 'func') {
+      if (S.graphDrag) return;
+      var fg = S.pages[S.page] && S.pages[S.page].graph;
+      var fmode = fg ? graphHit(fg, e.clientX, e.clientY) : '';
+      if (fmode) {
+        S.gpid = e.pointerId;
+        S.graphDrag = {
+          mode: fmode, pid: e.pointerId,
+          x0: e.clientX, y0: e.clientY,
+          gx: fg.x, gy: fg.y, gw: fg.w, gh: fg.h
+        };
+        try { board.setPointerCapture(e.pointerId); } catch (err) {}
+        document.body.classList.add('grabbing');
+        e.preventDefault();
+      }
+      return;
+    }
+
     S.pid = e.pointerId;
     try { board.setPointerCapture(e.pointerId); } catch (err) {}
 
@@ -1361,6 +1918,29 @@
   }
 
   function onMove(e) {
+    if (S.graphDrag) {
+      if (e.pointerId !== S.graphDrag.pid) return;
+      var gd = S.graphDrag;
+      var gpage = S.pages[S.page];
+      var gg = gpage && gpage.graph;
+      if (!gg) { S.graphDrag = null; return; }
+      var dx = e.clientX - gd.x0, dy = e.clientY - gd.y0;
+      if (gd.mode === 'move') {
+        gg.x = Math.max(-gg.w + 80, Math.min(W - 80, gd.gx + dx));
+        gg.y = Math.max(-gg.h + 80, Math.min(H - 80, gd.gy + dy));
+      } else {
+        gg.w = Math.max(260, Math.min(W - gg.x - 10, gd.gw + dx));
+        gg.h = Math.max(180, Math.min(H - gg.y - 10, gd.gh + dy));
+      }
+      if (!S.graphRaf) {
+        S.graphRaf = requestAnimationFrame(function () {
+          S.graphRaf = 0;
+          redrawGraphBg();
+        });
+      }
+      e.preventDefault();
+      return;
+    }
     if (e.pointerId !== S.pid || !S.drawing) return;
     if (e.pointerType === 'pen') {
       S.penAt = performance.now();
@@ -1430,6 +2010,14 @@
   }
 
   function onUp(e) {
+    if (S.graphDrag && e.pointerId === S.graphDrag.pid) {
+      S.graphDrag = null;
+      S.gpid = null;
+      document.body.classList.remove('grabbing');
+      try { board.releasePointerCapture(e.pointerId); } catch (err) {}
+      saveSoon();
+      return;
+    }
     if (e.pointerId !== S.pid) return;
     finishStroke();
     try { board.releasePointerCapture(e.pointerId); } catch (err) {}
@@ -1478,6 +2066,7 @@
     adaptColorToPaper(S.pages[S.page]);
     syncColorSel();
     redrawAll();
+    refreshFuncPanelIfOpen();
     syncUI();
     saveSoon();
   }
@@ -1488,6 +2077,7 @@
     S.pages.splice(S.page + 1, 0, np);
     S.page += 1;
     redrawAll();
+    refreshFuncPanelIfOpen();
     syncUI();
     saveSoon();
     toast('已新建第 ' + (S.page + 1) + ' 页');
@@ -1514,7 +2104,7 @@
 
   function exportPNG() {
     var page = S.pages[S.page];
-    if (!page.strokes.length && !page.bg && paperOf(page) === 'white') { toast('当前页还是空白'); return; }
+    if (!page.strokes.length && !page.bg && !page.graph && paperOf(page) === 'white') { toast('当前页还是空白'); return; }
 
     // 墨迹层（透明背景，橡皮擦出透明孔）
     var ink = document.createElement('canvas');
@@ -1532,6 +2122,7 @@
     octx.setTransform(DPR, 0, 0, DPR, 0, 0);
     drawPaper(octx, page);
     drawBackground(octx, page);
+    drawFuncGraph(octx, page);
     octx.setTransform(1, 0, 0, 1, 0, 0);
     octx.drawImage(ink, 0, 0);
 
@@ -1994,6 +2585,7 @@
     x.scale(tw / W, th / H);
     drawPaper(x, p);
     drawBackground(x, p);
+    drawFuncGraph(x, p);
     for (var i = 0; i < p.strokes.length; i++) drawStroke(x, p.strokes[i], false);
     x.restore();
     return c.toDataURL('image/jpeg', 0.72);
@@ -2011,6 +2603,14 @@
         };
       }),
       redo: [],
+      graph: p.graph ? {
+        exprs: p.graph.exprs.map(function (ex) { return { text: ex.text, color: ex.color }; }),
+        xmin: p.graph.xmin, xmax: p.graph.xmax, ymin: p.graph.ymin, ymax: p.graph.ymax,
+        autoY: p.graph.autoY !== false,
+        grid: p.graph.grid !== false, axes: p.graph.axes !== false,
+        tick: p.graph.tick !== false, equal: !!p.graph.equal,
+        x: p.graph.x, y: p.graph.y, w: p.graph.w, h: p.graph.h
+      } : null,
       bg: p.bg ? { src: p.bg.src, x: p.bg.x, y: p.bg.y, w: p.bg.w, h: p.bg.h, name: p.bg.name, type: p.bg.type } : null,
       bgImg: null,
       paper: p.paper || 'white'
@@ -2025,6 +2625,7 @@
     S.page = i + 1;
     closeDialog();
     redrawAll();
+    refreshFuncPanelIfOpen();
     syncUI();
     saveSoon();
     toast('已复制为第 ' + (S.page + 1) + ' 页');
@@ -2034,7 +2635,7 @@
     if (S.pages.length <= 1) { toast('至少要保留一页'); return; }
     showDialog({
       title: '删除第 ' + (i + 1) + ' 页？',
-      sub: '这一页的板书和底图会被移除，操作不可撤销。',
+      sub: '这一页的板书、函数图像和底图会被移除，操作不可撤销。',
       okText: '删除页面',
       danger: true,
       onOk: function () {
@@ -2045,6 +2646,7 @@
         closeDialog();
         syncColorSel();
         redrawAll();
+        refreshFuncPanelIfOpen();
         syncUI();
         saveSoon();
         toast('已删除第 ' + (i + 1) + ' 页');
@@ -2063,7 +2665,7 @@
     }).join('');
     showDialog({
       title: '页面总览',
-      sub: '点击页面跳转；复制会保留当前页的底图和笔迹。共 ' + S.pages.length + ' 页。',
+      sub: '点击页面跳转；复制会保留当前页的底图、笔迹和函数图像。共 ' + S.pages.length + ' 页。',
       wide: true,
       rows: '<div class="pagegrid">' + cards +
         '<button class="pgnew" id="pgNew">＋ 新建空白页</button></div>',
@@ -2405,6 +3007,13 @@
               })
             };
           }),
+          gr: p.graph ? {
+            e: p.graph.exprs.map(function (ex) { return { t: ex.text, c: ex.color }; }),
+            x1: p.graph.xmin, x2: p.graph.xmax, y1: p.graph.ymin, y2: p.graph.ymax,
+            gd: p.graph.grid !== false, ax: p.graph.axes !== false, tk: p.graph.tick !== false, eq: !!p.graph.equal,
+            ay: p.graph.autoY !== false,
+            x: Math.round(p.graph.x), y: Math.round(p.graph.y), w: Math.round(p.graph.w), h: Math.round(p.graph.h)
+          } : null,
           g: p.bg ? {
             s: p.bg.src,
             x: Math.round(p.bg.x),
@@ -2458,6 +3067,13 @@
           };
         }),
         redo: [],
+        graph: p.gr ? {
+          exprs: (p.gr.e || []).map(function (ex) { return { text: ex.t || '', color: ex.c || '#2c6bed' }; }),
+          xmin: p.gr.x1, xmax: p.gr.x2, ymin: p.gr.y1, ymax: p.gr.y2,
+          autoY: p.gr.ay === undefined ? true : !!p.gr.ay,
+          grid: p.gr.gd !== false, axes: p.gr.ax !== false, tick: p.gr.tk !== false, equal: !!p.gr.eq,
+          x: p.gr.x || 0, y: p.gr.y || 0, w: p.gr.w || 600, h: p.gr.h || 380
+        } : null,
         bg: p.g ? {
           src: p.g.s,
           x: p.g.x || 0,
@@ -2593,6 +3209,9 @@
         var wasOpen = shapePop.classList.contains('open');
         setTool('shape');
         if (!wasOpen) openShapePop();
+      } else if (b.dataset.tool === 'func' && S.tool === 'func' && !funcCard.hidden) {
+        e.stopPropagation();
+        closeFuncPanel(false);
       } else {
         setTool(b.dataset.tool);
       }
@@ -2605,13 +3224,20 @@
     // 切到荧光笔时，如果还是默认墨色，自动换成黄色，更接近真实荧光笔
     if (t === 'highlighter' && S.color === '#1f2328') setCurrentColor('#ffd43b', 0);
     document.body.classList.toggle('tool-shape', t === 'shape');
+    document.body.classList.toggle('tool-func', t === 'func');
     document.querySelectorAll('[data-tool]').forEach(function (b) {
       b.classList.toggle('on', b.dataset.tool === t);
     });
     closePops();
+    if (typeof funcCard !== 'undefined' && funcCard) {
+      if (t === 'func') { if (funcCard.hidden) openFuncPanel(); }
+      else funcCard.hidden = true;
+    }
+    if (t === 'func') cursor.style.display = 'none';
     syncColorSel();
     syncUI();
     updateCursorShape();
+    if (!S.drawing) { clearLive(); drawGraphChrome(lctx); }
   }
 
   function setWidth(w) {
@@ -2756,6 +3382,261 @@
 
   document.querySelectorAll('#sizePresets button').forEach(function (b) {
     b.addEventListener('click', function () { setWidth(parseFloat(b.dataset.size)); });
+  });
+
+  /* ---------------- v1.6 函数图像面板 ---------------- */
+
+  var funcCard = document.getElementById('funcCard');
+  var funcCloseBtn = document.getElementById('funcClose');
+  var funcMsgEl = document.getElementById('funcMsg');
+  var funcApplyBtn = document.getElementById('funcApply');
+  var funcDeleteBtn = document.getElementById('funcDelete');
+  var funcXminEl = document.getElementById('funcXmin');
+  var funcXmaxEl = document.getElementById('funcXmax');
+  var funcYminEl = document.getElementById('funcYmin');
+  var funcYmaxEl = document.getElementById('funcYmax');
+  var funcAutoY = document.getElementById('funcAutoY');
+  var funcGridEl = document.getElementById('funcGrid');
+  var funcAxesEl = document.getElementById('funcAxes');
+  var funcTickEl = document.getElementById('funcTick');
+  var funcEqualEl = document.getElementById('funcEqual');
+  var funcInputs = [0, 1, 2].map(function (i) { return document.getElementById('funcExpr' + i); });
+  var funcPreviewTimer = 0;
+
+  function pageGraph() {
+    return S.pages[S.page] ? S.pages[S.page].graph : null;
+  }
+
+  function funcDefaultRect() {
+    var w = Math.min(980, Math.max(320, W - 398), Math.max(320, Math.round(W * 0.74)));
+    var h = Math.min(Math.round(H * 0.60), Math.round(w * 0.62));
+    var x = Math.round((W - w) / 2);
+    if (x + w > W - 380) x = Math.max(12, W - 380 - w);
+    return {
+      x: x,
+      y: Math.max(84, Math.round((H - h) / 2 - 14)),
+      w: Math.round(w), h: Math.round(h)
+    };
+  }
+
+  function readFuncForm(gw, gh) {
+    var exprs = [];
+    for (var i = 0; i < funcInputs.length; i++) {
+      var text = String(funcInputs[i].value || '').trim();
+      if (!text) continue;
+      try {
+        compileFunc(text);
+      } catch (err) {
+        throw new Error('第 ' + (i + 1) + ' 行：' + err.message);
+      }
+      exprs.push({ text: text, color: FUNC_COLORS[i] });
+    }
+    if (!exprs.length) throw new Error('至少输入一条表达式');
+
+    var xmin = parseFloat(funcXminEl.value);
+    var xmax = parseFloat(funcXmaxEl.value);
+    if (!isFinite(xmin) || !isFinite(xmax)) throw new Error('x 范围要填数字');
+    if (!(xmin < xmax)) throw new Error('x 范围要左边小于右边');
+    if (Math.abs(xmax - xmin) > 1e5) throw new Error('x 范围太大了');
+
+    var auto = !!funcAutoY.checked;
+    var ymin, ymax;
+    if (auto) {
+      var yr = autoYRange(exprs, xmin, xmax, !!funcEqualEl.checked, gw || W, gh || H);
+      ymin = yr[0]; ymax = yr[1];
+    } else {
+      ymin = parseFloat(funcYminEl.value);
+      ymax = parseFloat(funcYmaxEl.value);
+      if (!isFinite(ymin) || !isFinite(ymax)) throw new Error('y 范围要填数字');
+      if (!(ymin < ymax)) throw new Error('y 范围要左边小于右边');
+      if (funcEqualEl.checked) {
+        // 等比：按画布宽高把 y 跨度对齐 x 跨度
+        var eqTarget = (xmax - xmin) * (gh || H) / (gw || W);
+        var eqMid = (ymin + ymax) / 2;
+        if (ymin <= 0 && ymax >= 0 && Math.abs(eqMid) < eqTarget * 0.5) eqMid = 0;
+        ymin = eqMid - eqTarget / 2;
+        ymax = eqMid + eqTarget / 2;
+      }
+    }
+    return {
+      exprs: exprs, xmin: xmin, xmax: xmax, ymin: ymin, ymax: ymax,
+      autoY: auto,
+      grid: !!funcGridEl.checked,
+      axes: !!funcAxesEl.checked,
+      tick: !!funcTickEl.checked,
+      equal: !!funcEqualEl.checked
+    };
+  }
+
+  function syncFuncPanel() {
+    var g = pageGraph();
+    funcInputs.forEach(function (inp, i) {
+      inp.value = (g && g.exprs[i]) ? g.exprs[i].text : '';
+    });
+    if (g) {
+      funcXminEl.value = Math.round(g.xmin * 1000) / 1000;
+      funcXmaxEl.value = Math.round(g.xmax * 1000) / 1000;
+      funcYminEl.value = Math.round(g.ymin * 1000) / 1000;
+      funcYmaxEl.value = Math.round(g.ymax * 1000) / 1000;
+      funcAutoY.checked = g.autoY !== false;
+      funcGridEl.checked = g.grid !== false;
+      funcAxesEl.checked = g.axes !== false;
+      funcTickEl.checked = g.tick !== false;
+      funcEqualEl.checked = !!g.equal;
+    } else {
+      funcXminEl.value = -10;
+      funcXmaxEl.value = 10;
+      funcYminEl.value = -5;
+      funcYmaxEl.value = 5;
+      funcAutoY.checked = true;
+      funcGridEl.checked = true;
+      funcAxesEl.checked = true;
+      funcTickEl.checked = true;
+      funcEqualEl.checked = false;
+    }
+    funcYminEl.disabled = funcAutoY.checked;
+    funcYmaxEl.disabled = funcAutoY.checked;
+    funcDeleteBtn.disabled = !g;
+    funcApplyBtn.textContent = g ? '更新图像' : '绘制图像';
+    funcMsgEl.textContent = '';
+  }
+
+  function funcApply(manual) {
+    var g = pageGraph();
+    if (!g && !manual) return false;
+    var targetRect = g ? { w: g.w, h: g.h } : funcDefaultRect();
+    var data;
+    try {
+      data = readFuncForm(targetRect.w, targetRect.h);
+    } catch (err) {
+      if (manual) {
+        funcMsgEl.style.color = '#c24141';
+        funcMsgEl.textContent = err.message;
+      }
+      return false;
+    }
+    if (!g) {
+      var rect = targetRect;
+      g = {
+        exprs: data.exprs, xmin: data.xmin, xmax: data.xmax, ymin: data.ymin, ymax: data.ymax,
+        autoY: data.autoY, grid: data.grid, axes: data.axes, tick: data.tick, equal: data.equal,
+        x: rect.x, y: rect.y, w: rect.w, h: rect.h
+      };
+      S.pages[S.page].graph = g;
+    } else {
+      g.exprs = data.exprs;
+      g.xmin = data.xmin; g.xmax = data.xmax;
+      g.ymin = data.ymin; g.ymax = data.ymax;
+      g.autoY = data.autoY; g.grid = data.grid; g.axes = data.axes;
+      g.tick = data.tick; g.equal = data.equal;
+    }
+    funcYminEl.value = Math.round(g.ymin * 1000) / 1000;
+    funcYmaxEl.value = Math.round(g.ymax * 1000) / 1000;
+    funcMsgEl.style.color = '#7b8290';
+    funcMsgEl.textContent = '';
+    redrawAll();
+    syncUI();
+    saveSoon();
+    if (manual) toast('函数图像已更新');
+    return true;
+  }
+
+  function scheduleFuncPreview() {
+    clearTimeout(funcPreviewTimer);
+    funcPreviewTimer = setTimeout(function () {
+      if (pageGraph()) funcApply(false);
+    }, 240);
+  }
+
+  function openFuncPanel() {
+    funcCard.hidden = false;
+    syncFuncPanel();
+  }
+
+  function refreshFuncPanelIfOpen() {
+    if (typeof funcCard !== 'undefined' && funcCard && !funcCard.hidden) syncFuncPanel();
+  }
+
+  function closeFuncPanel(keepTool) {
+    funcCard.hidden = true;
+    if (!keepTool && S.tool === 'func') setTool('pen');
+  }
+
+  funcCloseBtn.addEventListener('click', function () { closeFuncPanel(false); });
+  funcCard.addEventListener('click', function (e) { e.stopPropagation(); });
+  funcCard.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+
+  funcApplyBtn.addEventListener('click', function () { funcApply(true); });
+
+  funcDeleteBtn.addEventListener('click', function () {
+    if (!pageGraph()) return;
+    S.pages[S.page].graph = null;
+    redrawAll();
+    syncFuncPanel();
+    saveSoon();
+    toast('已删除函数图像');
+  });
+
+  funcInputs.forEach(function (inp) {
+    inp.addEventListener('input', scheduleFuncPreview);
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); funcApply(true); }
+    });
+  });
+  [funcXminEl, funcXmaxEl, funcYminEl, funcYmaxEl].forEach(function (el) {
+    el.addEventListener('input', scheduleFuncPreview);
+  });
+  [funcGridEl, funcAxesEl, funcTickEl, funcEqualEl].forEach(function (el) {
+    el.addEventListener('change', function () { if (pageGraph()) funcApply(false); });
+  });
+  funcAutoY.addEventListener('change', function () {
+    funcYminEl.disabled = funcAutoY.checked;
+    funcYmaxEl.disabled = funcAutoY.checked;
+    if (pageGraph()) funcApply(false);
+  });
+
+  document.querySelectorAll('#funcPresets button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var parts = (b.dataset.range || '-10,10').split(',');
+      funcXminEl.value = parts[0];
+      funcXmaxEl.value = parts[1];
+      if (pageGraph()) funcApply(false);
+    });
+  });
+
+  document.querySelectorAll('#funcExamples button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var idx = -1;
+      for (var i = 0; i < funcInputs.length; i++) {
+        if (!funcInputs[i].value.trim()) { idx = i; break; }
+      }
+      if (idx < 0) idx = 0;
+      funcInputs[idx].value = b.dataset.ex || '';
+      funcApply(true);
+    });
+  });
+
+  // 面板拖动
+  var funcHead = funcCard.querySelector('.func-head');
+  var funcCardDrag = null;
+  funcHead.addEventListener('pointerdown', function (e) {
+    if (e.target.closest('button')) return;
+    var r = funcCard.getBoundingClientRect();
+    funcCardDrag = { dx: e.clientX - r.left, dy: e.clientY - r.top, pid: e.pointerId };
+    try { funcHead.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+  });
+  funcHead.addEventListener('pointermove', function (e) {
+    if (!funcCardDrag || e.pointerId !== funcCardDrag.pid) return;
+    var x = Math.max(6, Math.min(window.innerWidth - funcCard.offsetWidth - 6, e.clientX - funcCardDrag.dx));
+    var y = Math.max(6, Math.min(window.innerHeight - 60, e.clientY - funcCardDrag.dy));
+    funcCard.style.left = x + 'px';
+    funcCard.style.top = y + 'px';
+    funcCard.style.right = 'auto';
+    funcCard.style.bottom = 'auto';
+  });
+  funcHead.addEventListener('pointerup', function (e) {
+    if (funcCardDrag && e.pointerId === funcCardDrag.pid) funcCardDrag = null;
   });
 
   /* ---------------- 课堂计时器 ---------------- */
@@ -3184,15 +4065,16 @@
   document.getElementById('exportBtn').addEventListener('click', exportPNG);
 
   document.getElementById('clearBtn').addEventListener('click', function () {
-    if (!S.pages[S.page].strokes.length) { toast('当前页还是空白'); return; }
+    if (!S.pages[S.page].strokes.length && !S.pages[S.page].graph) { toast('当前页还是空白'); return; }
     showDialog({
       title: '清空本页？',
-      sub: '这一页的所有笔迹会被移除，可用 Ctrl+Z 撤销不回来，请确认。',
+      sub: '这一页的笔迹和函数图像都会被移除；此操作无法撤销，请确认。',
       okText: '清空本页',
       danger: true,
       onOk: function () {
         S.pages[S.page].strokes = [];
         S.pages[S.page].redo = [];
+        S.pages[S.page].graph = null;
         redrawAll();
         syncUI();
         saveSoon();
@@ -3279,7 +4161,7 @@
   function helpRows() {
     return [
       ['硬笔 / 软笔 / 荧光笔 / 橡皮', '<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd>'],
-      ['图形 / 骰子', '<kbd>5</kbd> <kbd>D</kbd>'],
+      ['图形 / 函数图像 / 骰子', '<kbd>5</kbd> <kbd>6</kbd> <kbd>D</kbd>'],
       ['掷骰子（骰子打开时）', '<kbd>空格</kbd>'],
       ['课堂计时器', '<kbd>T</kbd>'],
       ['撤销 / 重做', '<kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd>'],
@@ -3299,9 +4181,10 @@
     closePops();
     showDialog({
       title: 'ClassBoard 课堂白板',
-      sub: 'v1.5 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：按 STP 笔感重做笔引擎——硬笔支持压感与时间笔锋，新增等宽软笔，荧光笔等宽半透明，橡皮支持五档大小、圆形/黑板擦与笔速放大；保留墨黑/墨绿/深灰黑板、课堂骰子、计时器、PDF / 图片批注、板中板、页面总览、专注模式与截屏批注。',
+      sub: 'v1.6 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：在 v1.5 的 STP 笔感之上新增函数图像——输入 y=f(x) 表达式即可生成坐标网格、刻度与曲线，最多三条曲线，可拖动、缩放并随页面保存和导出。保留墨黑/墨绿/深灰黑板、课堂骰子、计时器、PDF / 图片批注、板中板、页面总览、专注模式与截屏批注。',
       rows: helpRows() +
         '<div class="row"><span>图形</span><span>选图形后拖动画出，按住 <kbd>Shift</kbd> 画正</span></div>' +
+        '<div class="row"><span>函数图像</span><span><kbd>6</kbd> 打开面板；输入 2x+1、x^2、sin(x) 等，最多三条；拖动移动、右下角缩放</span></div>' +
         '<div class="row"><span>页面总览</span><span>左上角四格按钮；可复制、删除、跳转</span></div>' +
         '<div class="row"><span>纸张 / 背景</span><span>右上角图层按钮：白板 / 米黄 / 墨黑 / 墨绿 / 深灰 / 方格 / 横线 / 五线谱</span></div>' +
         '<div class="row"><span>颜色深浅</span><span>调色板底部滑块或「深墨 / 稍深 / 标准 / 稍浅 / 淡」档位</span></div>' +
@@ -3355,7 +4238,7 @@
   }
 
   window.addEventListener('pointermove', function (e) {
-    if (e.pointerType === 'touch') { cursor.style.display = 'none'; return; }
+    if (e.pointerType === 'touch' || S.tool === 'func') { cursor.style.display = 'none'; return; }
     updateCursorShape();
     cursor.style.display = 'block';
     cursor.style.transform = 'translate(' + e.clientX + 'px,' + e.clientY + 'px) translate(-50%,-50%)';
@@ -3389,6 +4272,7 @@
     if (k === '3') { setTool('highlighter'); return; }
     if (k === '4') { setTool('eraser'); return; }
     if (k === '5') { setTool('shape'); openShapePop(); return; }
+    if (k === '6') { setTool('func'); return; }
     if (k === 'd' || k === 'D') { toggleDice(); return; }
     if (k === ' ') {
       if (!diceCard.hidden) { e.preventDefault(); rollDice(); }
@@ -3413,6 +4297,7 @@
     if (k === 'Escape') {
       closePops();
       closeDialog();
+      if (!funcCard.hidden) closeFuncPanel(false);
       if (!diceCard.hidden) toggleDice(false);
       if (document.body.classList.contains('focus')) setFocus(false);
       return;
