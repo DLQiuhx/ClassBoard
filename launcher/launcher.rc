@@ -1,0 +1,26 @@
+1 ICON "classboard.ico"
+
+1 VERSIONINFO
+FILEVERSION 1,4,0,0
+PRODUCTVERSION 1,4,0,0
+FILEOS 0x40004
+FILETYPE 0x1
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "080404b0"
+    BEGIN
+      VALUE "CompanyName", "ClassBoard"
+      VALUE "FileDescription", "ClassBoard Classroom Whiteboard"
+      VALUE "FileVersion", "1.4.0.0"
+      VALUE "InternalName", "ClassBoard"
+      VALUE "OriginalFilename", "ClassBoard.exe"
+      VALUE "ProductName", "ClassBoard"
+      VALUE "ProductVersion", "1.4.0.0"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x804, 1200
+  END
+END

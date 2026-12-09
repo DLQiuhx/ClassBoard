@@ -1,0 +1,105 @@
+# ClassBoard 课堂白板
+
+> 打开就能写的单文件课堂白板 · 面向 Windows 10 / 11 教室触控一体机、触摸笔记本与手写笔 · 离线、免安装、不需要管理员权限
+
+![主界面](docs/screenshots/main.png)
+
+## 这是什么
+
+ClassBoard 是一个「双击就能用」的课堂白板。整个程序只有一个 HTML 文件（约 2 MB，PDF 引擎已内嵌），不联网、不上传、不写注册表、不需要安装。放在 U 盘里拷到任意一台 Windows 电脑，双击就能上课。
+
+另外提供一个 Windows 10 x64 的 `ClassBoard.exe` 启动器（约 2 MB）：运行后会把内置白板释放到 `%LOCALAPPDATA%\ClassBoard\`，再以 Edge / Chrome 的应用窗口全屏打开，不安装、不占系统。
+
+## 功能
+
+- **粉笔质感书写**：支持压感与笔锋，Windows Ink / Wacom 手写笔的压感粗细可用
+- **笔色深浅可调**：调色板下方滑杆由深到浅，另有五档快捷按钮（深墨 / 稍深 / 标准 / 稍浅 / 淡）
+- **三种黑板底色**：墨黑 / 墨绿 / 深灰，带粉笔颗粒
+- **图形工具**：矩形、椭圆、直线、箭头、文本
+- **多页板书**：翻页、页面总览缩略图，一节课一页不挤在一起
+- **PDF 导入批注**：直接打开 PDF 讲义，在页面上圈画讲解
+- **截屏批注 / 粘贴截图**：把屏幕或剪贴板里的图贴到板书上继续写
+- **板中板**：画中画局部放大，讲细节不用来回缩放
+- **专注模式**：隐藏多余控件，只留板书
+- **课堂计时器**：倒计时 / 秒表，到点响铃，顶部浮标常驻
+- **课堂骰子**（v1.4 新增）：可选 1 / 2 / 3 颗，掷点带滚动与弹跳动画，多颗显示合计；只存在于浮窗，不写入板书、不随导出走。快捷键 `D` 开关、空格或 `5` 再掷、`Esc` 关闭
+- **工程文件**：整份板书保存为 `.board`，换电脑继续讲
+
+![课堂骰子](docs/screenshots/dice.png)
+![笔色深浅](docs/screenshots/color-level.png)
+![页面总览](docs/screenshots/pages.png)
+
+## 下载与使用
+
+到本仓库的 **Releases** 页下载最新版本：
+
+| 包 | 适合 |
+| --- | --- |
+| `ClassBoard-课堂白板-v1.4-Win10x64.zip` | Windows 10 x64，含 exe 启动器 + 网页版 + 使用说明 |
+| `ClassBoard-课堂白板-v1.4-绿色版.zip` | 只要网页版（HTML + bat），不含 exe |
+
+两种打开方式：
+
+1. **双击 `ClassBoard.exe`**（推荐）：首次运行释放网页到 `%LOCALAPPDATA%\ClassBoard\`，之后固定从该路径打开，升级不丢板书和设置
+2. **双击 `ClassBoard.html`**：用 Edge / Chrome 打开；Windows 上也可以双击 `启动白板.bat`，以应用窗口全屏启动并关闭双指缩放与边缘返回
+
+详细用法见 [docs/USAGE-zh.txt](docs/USAGE-zh.txt)（完整版）和 [docs/USAGE-portable-zh.txt](docs/USAGE-portable-zh.txt)（绿色版）。
+
+## 兼容性
+
+- Windows 10 19041+ / Windows 11，Microsoft Edge 或 Chrome
+- 触控一体机、触摸屏笔记本、手写笔（Windows Ink）
+- 手机 / 平板浏览器能打开，但界面是按大屏与手写优化的，不是主要目标
+
+## 隐私
+
+- 完全离线：代码里没有任何网络请求，PDF 渲染引擎（PDF.js）已内嵌进 HTML
+- 板书、设置、.board 工程都存在本机浏览器本地，不上传任何内容
+- exe 不含 WININET / WINHTTP / Winsock，不联网
+
+## 已知限制
+
+- exe 没有代码签名，Windows Defender / 360 可能提示「未知发布者」，点「更多信息 → 仍要运行」即可
+- 板书存在浏览器 localStorage 里，按「浏览器 + 文件路径」隔离；换电脑、换浏览器或清理缓存前，先用「保存工程」导出 `.board`
+- 没有账号、云同步、多人协作
+
+## 从源码构建
+
+```bash
+# 1. 单文件 HTML
+#    先把 PDF.js 3.11.174 的 pdf.min.js 与 pdf.worker.min.js 放进 pdfjs/（见 pdfjs/README.md）
+python3 tools/build_classboard.py     # 输出 dist/ClassBoard.html
+
+# 2. Windows exe（在 Linux 上交叉编译，需要 mingw-w64）
+bash launcher/build_exe.sh            # 输出 dist/ClassBoard.exe
+```
+
+目录结构：
+
+```
+src/ClassBoard.src.html   白板源码（单个 HTML，含全部 CSS / JS）
+tools/build_classboard.py 把 PDF.js 内联进单文件
+launcher/                 Win32 启动器（C + .rc + 图标 + 打包脚本）
+docs/                     使用说明与截图
+pdfjs/                    PDF.js 放置目录（二进制不入库）
+dist/                     构建产物
+```
+
+## 版本历史
+
+| 版本 | 内容 |
+| --- | --- |
+| v1.4 | 移除激光笔；新增课堂骰子；笔色深浅滑杆与五档快捷；Win10 x64 exe 启动器 |
+| v1.3 | 激光笔重做；三种黑板底色；笔色深浅滑杆；课堂计时器；窄屏修复 |
+| v1.2 | 图形工具、页面总览、专注模式、截屏批注、粘贴截图、.board 工程、板中板 |
+| v1.1 | 交互与手写笔适配打磨 |
+| v1.0 | 首个可用版本：书写、橡皮、颜色、清屏 |
+
+## 致谢与参考
+
+- 交互方式参考了 [SCHOOL_TOOLS_BOARD（STB）](https://github.com/me13354091017/SCHOOL_TOOLS_BOARD)（作者：周之尧）。本项目是**独立实现**，未使用其源码，也不是它的官方续作或分支。
+- PDF 渲染使用 [Mozilla PDF.js](https://github.com/mozilla/pdf.js) 3.11.174（Apache-2.0）。
+
+## License
+
+[MIT](LICENSE)

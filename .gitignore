@@ -1,0 +1,10 @@
+# dist 里是可执行产物，源码构建后生成
+dist/*.exe
+
+# PDF.js 二进制不入库（体积大，且有各自许可证），见 pdfjs/README.md
+pdfjs/*.min.js
+pdfjs/*.js
+
+__pycache__/
+*.pyc
+.DS_Store
