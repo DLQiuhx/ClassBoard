@@ -4253,10 +4253,18 @@
   /* ---------------- 键盘 ---------------- */
 
   window.addEventListener('keydown', function (e) {
+    var k = e.key;
+    if (k === 'Escape') {
+      closePops();
+      closeDialog();
+      if (typeof funcCard !== 'undefined' && funcCard && !funcCard.hidden) closeFuncPanel(false);
+      if (!diceCard.hidden) toggleDice(false);
+      if (document.body.classList.contains('focus')) setFocus(false);
+      return;
+    }
     var tag = (e.target && e.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
-    var k = e.key;
     var mod = e.ctrlKey || e.metaKey;
 
     if (mod && k.toLowerCase() === 'z') {
@@ -4294,14 +4302,6 @@
     if (k === '?') { showHelp(); return; }
     if (k === 'PageUp') { gotoPage(S.page - 1); return; }
     if (k === 'PageDown') { gotoPage(S.page + 1); return; }
-    if (k === 'Escape') {
-      closePops();
-      closeDialog();
-      if (!funcCard.hidden) closeFuncPanel(false);
-      if (!diceCard.hidden) toggleDice(false);
-      if (document.body.classList.contains('focus')) setFocus(false);
-      return;
-    }
   });
 
   /* ---------------- 杂项 ---------------- */
