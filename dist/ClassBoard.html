@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#ffffff" />
-<title>ClassBoard v1.6 · 课堂白板</title>
+<title>ClassBoard v1.7 · 课堂白板</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232c6bed'/%3E%3Cpath d='M9 22l2-6 8-8 4 4-8 8-6 2z' fill='white'/%3E%3C/svg%3E">
 <style>
   :root{
@@ -93,7 +93,7 @@
 
   /* ---------- 弹层 ---------- */
   .popover{
-    position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));z-index:45;
+    position:fixed;left:50%;bottom:calc(98px + env(safe-area-inset-bottom));z-index:45;
     transform:translateX(-50%) translateY(8px) scale(.98);opacity:0;pointer-events:none;
     background:#fff;border:1px solid #eceef3;border-radius:16px;padding:14px;
     box-shadow:0 18px 46px rgba(15,23,42,.18);transition:opacity .16s ease,transform .16s ease;
@@ -295,6 +295,19 @@
       linear-gradient(135deg, transparent 46%, #cfd5df 46%, #cfd5df 56%, transparent 56%),
       linear-gradient(135deg, transparent 66%, #cfd5df 66%, #cfd5df 76%, transparent 76%);
   }
+
+  /* ---------- 拖拽导入 ---------- */
+  .dropmask{
+    position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;
+    background:rgba(44,107,237,.10);backdrop-filter:blur(2px);pointer-events:none;
+  }
+  .dropmask.on{display:flex;}
+  .dropcard{
+    background:#fff;border:2px dashed #2c6bed;border-radius:22px;padding:30px 48px;text-align:center;
+    box-shadow:0 22px 60px rgba(15,23,42,.22);
+  }
+  .dropcard b{display:block;font-size:21px;color:#1f2328;margin-bottom:6px;letter-spacing:.02em;}
+  .dropcard span{font-size:13px;color:#6b7280;}
 
   /* ---------- 导入菜单 ---------- */
   .importbox{padding:7px;width:302px;}
@@ -675,7 +688,7 @@
     <svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V5.4A1.4 1.4 0 0 1 10.4 4h3.2A1.4 1.4 0 0 1 15 5.4V7"/><path d="M6.5 7l.9 11.2A2 2 0 0 0 9.4 20h5.2a2 2 0 0 0 2-1.8L17.5 7"/><path d="M10 11v5M14 11v5"/></svg>
   </button>
 
-  <button class="tbtn" id="importBtn" title="导入图片 / PDF">
+  <button class="tbtn" id="importBtn" title="导入图片 / PDF / Word / 文本">
     <svg viewBox="0 0 24 24"><rect x="3.2" y="4.8" width="15.6" height="13.4" rx="2.4"/><circle cx="8.4" cy="9.6" r="1.5"/><path d="M4.2 16.4l4.1-4.1a1.6 1.6 0 0 1 2.3 0l3.9 3.9"/><path d="M18.6 5.2v5M16.1 7.7h5"/></svg>
   </button>
   <button class="tbtn" id="miniBtn" title="板中板">
@@ -847,6 +860,11 @@
       <button data-size="16"><i style="width:15px;height:15px"></i>板擦</button>
     </div>
   </div>
+  <div class="penrow" id="pressRow">
+    <span>压感笔</span>
+    <label class="mini-switch"><input type="checkbox" id="pressToggle" checked /><i></i></label>
+    <em>关闭后线条等宽</em>
+  </div>
   <div class="penrow" id="taperRow">
     <span>时间笔锋</span>
     <label class="mini-switch"><input type="checkbox" id="taperToggle" checked /><i></i></label>
@@ -870,11 +888,15 @@
 <div class="popover importbox" id="importPop">
   <button class="import-item" id="importImgBtn">
     <svg viewBox="0 0 24 24"><rect x="3.2" y="4.8" width="17.6" height="14.4" rx="2.4"/><circle cx="8.6" cy="9.8" r="1.5"/><path d="M4.4 17.2l4.3-4.3a1.6 1.6 0 0 1 2.3 0l4.2 4.2"/><path d="M15.5 16.2l1.4-1.4a1.6 1.6 0 0 1 2.3 0l1.5 1.5"/></svg>
-    <div><b>导入图片</b><span>PNG / JPG 作为底图，直接圈画批注</span></div>
+    <div><b>导入图片</b><span>JPG / PNG / WebP / SVG / GIF，可多选</span></div>
   </button>
   <button class="import-item" id="importPdfBtn">
     <svg viewBox="0 0 24 24"><path d="M6 3.5h7.5L19 9v11a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V5a1.5 1.5 0 0 1 1-1.5z"/><path d="M13.5 3.5V9H19"/><path d="M8.5 14h7M8.5 17h5"/></svg>
-    <div><b>导入 PDF</b><span>逐页生成白板页，适合试卷、讲义</span></div>
+    <div><b>导入 PDF</b><span>先显示第 1 页，其余后台续排</span></div>
+  </button>
+  <button class="import-item" id="importDocBtn">
+    <svg viewBox="0 0 24 24"><path d="M6 3.5h7.5L19 9v11a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 5 20V5a1.5 1.5 0 0 1 1-1.5z"/><path d="M13.5 3.5V9H19"/><path d="M8.5 12.5h7M8.5 15.2h7M8.5 17.9h4.5"/></svg>
+    <div><b>导入文档</b><span>Word (.docx) / 文本 (.txt / .md)，自动排版</span></div>
   </button>
 </div>
 
@@ -903,8 +925,10 @@
   <div class="mini-size" id="miniSize" title="拖动调整大小"></div>
 </div>
 
-<input type="file" id="fileImg" accept="image/*" hidden />
+<input type="file" id="fileImg" accept="image/*,.svg,.webp,.bmp,.avif" multiple hidden />
 <input type="file" id="filePdf" accept="application/pdf,.pdf" hidden />
+<input type="file" id="fileDoc" accept=".docx,.txt,.md,.markdown,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden />
+<div class="dropmask" id="dropMask"><div class="dropcard"><b>松开即可导入</b><span>PDF / 图片 / Word / 文本 / .board 工程</span></div></div>
 <input type="file" id="fileBoard" accept=".board,application/json" hidden />
 
 <script>
@@ -953,6 +977,7 @@
     colorLevel: 0,
     width: 6,
     taper: true,
+    press: true,
     eraserPreset: 2,
     eraserShape: 'circle',
     eraseSize: 0,
@@ -1849,6 +1874,9 @@
       if (S.eraseSize < baseSize) S.eraseSize = baseSize;
       if (S.eraseSize > 200) S.eraseSize = 200;
       w = Math.round(S.eraseSize * 10) / 10;
+    } else if (S.press === false) {
+      /* 关掉压感：线条在所选笔宽上等宽，适合投影或低价触控笔 */
+      w = base;
     } else {
       var raw = (pressure && pressure > 0) ? pressure : (pointerType === 'pen' ? 0.45 : 0.5);
       raw = Math.max(0.02, Math.min(1, raw));
@@ -2174,11 +2202,63 @@
     toast('已导出第 ' + (S.page + 1) + ' 页');
   }
 
-  /* ---------------- 导入图片 / PDF ---------------- */
+  /* ---------------- v1.7：文件导入（图片 / PDF / Word / 文本） ---------------- */
 
   var importPop = document.getElementById('importPop');
   var fileImg = document.getElementById('fileImg');
   var filePdf = document.getElementById('filePdf');
+  var fileDoc = document.getElementById('fileDoc');
+  var dropMask = document.getElementById('dropMask');
+  var importToken = 0;
+
+  function nextTick(ms) { return new Promise(function (r) { setTimeout(r, ms || 0); }); }
+  function extOf(name) { var i = (name || '').lastIndexOf('.'); return i < 0 ? '' : name.slice(i + 1).toLowerCase(); }
+
+  function canvasToSrc(c, q) {
+    var s = '';
+    try { s = c.toDataURL('image/webp', q || 0.88); } catch (e) {}
+    if (s.indexOf('data:image/webp') !== 0) {
+      try { s = c.toDataURL('image/jpeg', q || 0.88); } catch (e2) {}
+    }
+    return s;
+  }
+
+  function fitBgRect(iw, ih) {
+    var maxW = Math.max(240, Math.min(W - 80, 1600));
+    var maxH = Math.max(240, Math.min(H - 170, 1200));
+    var sc = Math.min(maxW / iw, maxH / ih, 1);
+    var w = Math.round(iw * sc), h = Math.round(ih * sc);
+    return { w: w, h: h, x: Math.round((W - w) / 2), y: Math.round(Math.max(16, (H - h) / 2 - 20)) };
+  }
+
+  function addPagesFromBgs(bgs) {
+    if (!bgs || !bgs.length) return [];
+    var cur = S.pages[S.page];
+    var blank = cur && !cur.strokes.length && !cur.bg && !cur.graph;
+    var first = blank ? S.page : S.page + 1;
+    if (blank) S.pages.splice(S.page, 1);
+    var made = [];
+    for (var i = 0; i < bgs.length; i++) {
+      var pg = newPage();
+      if (bgs[i] && (bgs[i].x === undefined || bgs[i].y === undefined)) {
+        var rr = fitBgRect(bgs[i].w, bgs[i].h);
+        bgs[i].x = rr.x; bgs[i].y = rr.y; bgs[i].w = rr.w; bgs[i].h = rr.h;
+      }
+      attachBg(pg, bgs[i]);
+      S.pages.splice(first + i, 0, pg);
+      made.push(pg);
+    }
+    S.page = first;
+    redrawAll();
+    syncUI();
+    saveSoon();
+    return made;
+  }
+
+  function addPageWithBg(bg) {
+    var made = addPagesFromBgs([bg]);
+    return made[0] || null;
+  }
 
   function setupPdfWorker() {
     if (!window.pdfjsLib || pdfjsLib.GlobalWorkerOptions.workerSrc) return;
@@ -2224,60 +2304,83 @@
     filePdf.click();
   });
 
-  function addPageWithBg(bg) {
-    // 当前页还是空白时直接作为导入页，避免多出一张空白页
-    var cur = S.pages[S.page];
-    if (cur && !cur.strokes.length && !cur.bg) {
-      attachBg(cur, bg);
-      redrawAll();
-      syncUI();
-      saveSoon();
-      return cur;
+  document.getElementById('importDocBtn').addEventListener('click', function () {
+    closePops();
+    fileDoc.click();
+  });
+
+  /* ---------- 图片：先缩到屏幕够用的尺寸再编码，避免几 MB 的原图拖慢翻页和保存 ---------- */
+
+  async function decodeImageFile(f) {
+    var iw = 0, ih = 0, bmp = null, img = null, url = null;
+    try {
+      bmp = await createImageBitmap(f);
+      iw = bmp.width; ih = bmp.height;
+    } catch (e) {
+      url = URL.createObjectURL(f);
+      img = new Image();
+      img.src = url;
+      await img.decode();
+      iw = img.naturalWidth || img.width || 1600;
+      ih = img.naturalHeight || img.height || 1000;
     }
-    var page = newPage();
-    S.pages.splice(S.page + 1, 0, page);
-    S.page += 1;
-    attachBg(page, bg);
-    redrawAll();
-    syncUI();
-    saveSoon();
-    return page;
+    var maxSide = 2000;
+    var sc = Math.min(maxSide / iw, maxSide / ih, 1);
+    var cw = Math.max(1, Math.round(iw * sc));
+    var ch = Math.max(1, Math.round(ih * sc));
+    var c = document.createElement('canvas');
+    c.width = cw;
+    c.height = ch;
+    var cx = c.getContext('2d');
+    cx.imageSmoothingQuality = 'high';
+    cx.fillStyle = '#ffffff';
+    cx.fillRect(0, 0, cw, ch);
+    cx.drawImage(bmp || img, 0, 0, cw, ch);
+    if (bmp && bmp.close) bmp.close();
+    if (url) URL.revokeObjectURL(url);
+    return { src: canvasToSrc(c, 0.9), w: cw, h: ch };
   }
 
-  function importImageFile(f, label) {
-    if (!f) return;
+  async function importImageFile(f, label) {
+    if (!f) return null;
     var name = label || f.name || '图片';
-    var reader = new FileReader();
-    reader.onload = function () {
-      var img = new Image();
-      img.onload = function () {
-        var maxW = Math.max(240, Math.min(W - 80, 1600));
-        var maxH = Math.max(240, Math.min(H - 170, 1200));
-        var sc = Math.min(maxW / img.width, maxH / img.height, 1);
-        var w = img.width * sc;
-        var h = img.height * sc;
-        addPageWithBg({
-          src: reader.result,
-          x: Math.round((W - w) / 2),
-          y: Math.round(Math.max(16, (H - h) / 2 - 20)),
-          w: Math.round(w),
-          h: Math.round(h),
-          name: name,
-          type: 'image'
-        });
-        toast('已导入图片：' + name);
-      };
-      img.onerror = function () { toast('图片读取失败，请换一张试试'); };
-      img.src = reader.result;
-    };
-    reader.onerror = function () { toast('图片读取失败'); };
-    reader.readAsDataURL(f);
+    var info = await decodeImageFile(f);
+    var r = fitBgRect(info.w, info.h);
+    return addPageWithBg({
+      src: info.src,
+      x: r.x, y: r.y, w: r.w, h: r.h,
+      name: name,
+      type: 'image'
+    });
+  }
+
+  async function importImages(list) {
+    var files = Array.prototype.slice.call(list || []);
+    if (!files.length) return;
+    var token = ++importToken;
+    var bgs = [];
+    for (var i = 0; i < files.length; i++) {
+      if (token !== importToken) return;
+      try {
+        var info = await decodeImageFile(files[i]);
+        var r = fitBgRect(info.w, info.h);
+        bgs.push({ src: info.src, x: r.x, y: r.y, w: r.w, h: r.h, name: files[i].name || '图片', type: 'image' });
+      } catch (e) {
+        toast('图片读取失败：' + (files[i].name || '未知文件'));
+      }
+      if (files.length > 1) toast('正在导入图片 ' + (i + 1) + ' / ' + files.length + '…');
+      await nextTick(0);
+    }
+    if (token !== importToken) return;
+    if (!bgs.length) { toast('没有可导入的图片'); return; }
+    addPagesFromBgs(bgs);
+    toast(bgs.length > 1 ? '已导入 ' + bgs.length + ' 张图片' : '已导入图片：' + bgs[0].name);
   }
 
   fileImg.addEventListener('change', function () {
-    var f = fileImg.files && fileImg.files[0];
+    var files = Array.prototype.slice.call(fileImg.files || []);
     fileImg.value = '';
-    importImageFile(f);
+    if (files.length) importImages(files);
   });
 
   // Windows 10：Win+Shift+S 截图后直接 Ctrl+V 粘贴，作为底图批注
@@ -2289,80 +2392,623 @@
         var f = items[i].getAsFile();
         if (f) {
           e.preventDefault();
-          importImageFile(f, '剪贴板图片');
+          importImageFile(f, '剪贴板图片').then(function () { toast('已粘贴截图，可以直接圈画'); });
           return;
         }
       }
     }
   });
 
-  filePdf.addEventListener('change', async function () {
-    var f = filePdf.files && filePdf.files[0];
-    filePdf.value = '';
+  /* ---------- PDF：先出第 1 页，其余后台续排；渲染分辨率按屏幕够用即可 ---------- */
+
+  async function renderPdfPage(pdf, index, name, ratio) {
+    var pdfPage = await pdf.getPage(index);
+    var base = pdfPage.getViewport({ scale: 1 });
+    var maxW = Math.max(320, Math.min(W - 80, 1500));
+    var maxH = Math.max(320, Math.min(H - 170, 1100));
+    var sc = Math.min(maxW / base.width, maxH / base.height);
+    var vp = pdfPage.getViewport({ scale: sc });
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(vp.width * ratio));
+    c.height = Math.max(1, Math.round(vp.height * ratio));
+    var cx = c.getContext('2d');
+    cx.fillStyle = '#ffffff';
+    cx.fillRect(0, 0, c.width, c.height);
+    await pdfPage.render({ canvasContext: cx, viewport: pdfPage.getViewport({ scale: sc * ratio }) }).promise;
+    pdfPage.cleanup();
+    var w = Math.round(vp.width), h = Math.round(vp.height);
+    return {
+      src: canvasToSrc(c, 0.82),
+      x: Math.round((W - w) / 2),
+      y: Math.round(Math.max(10, (H - h) / 2 - 26)),
+      w: w, h: h,
+      name: name + ' 第' + index + '页',
+      type: 'pdf'
+    };
+  }
+
+  async function importPdfFile(f) {
     if (!f) return;
     if (!window.pdfjsLib) { toast('缺少 PDF 组件，请使用完整压缩包'); return; }
     setupPdfWorker();
-
+    var token = ++importToken;
     toast('正在解析 PDF…');
+    var pdf = null;
     try {
       var buf = await f.arrayBuffer();
-      var pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+      pdf = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+      if (token !== importToken) return;
       var total = Math.min(pdf.numPages, 20);
-      var created = [];
-      var maxW = Math.max(320, Math.min(W - 80, 1400));
-      var maxH = Math.max(320, Math.min(H - 170, 1050));
-      var ratio = Math.min(1.25, Math.max(1, DPR));
-
+      var ratio = Math.min(1.5, Math.max(1, DPR));
+      var made = 0, lastPage = null;
       for (var i = 1; i <= total; i++) {
-        toast('正在渲染第 ' + i + ' / ' + total + ' 页…');
-        await new Promise(function (r) { setTimeout(r, 24); });
-
-        var pdfPage = await pdf.getPage(i);
-        var vp1 = pdfPage.getViewport({ scale: 1 });
-        var sc = Math.min(maxW / vp1.width, maxH / vp1.height);
-        var vp = pdfPage.getViewport({ scale: sc });
-
-        var c = document.createElement('canvas');
-        c.width = Math.round(vp.width * ratio);
-        c.height = Math.round(vp.height * ratio);
-        var cx = c.getContext('2d');
-        cx.fillStyle = '#ffffff';
-        cx.fillRect(0, 0, c.width, c.height);
-        await pdfPage.render({ canvasContext: cx, viewport: pdfPage.getViewport({ scale: sc * ratio }) }).promise;
-
-        created.push({
-          src: c.toDataURL('image/jpeg', 0.85),
-          x: Math.round((W - vp.width) / 2),
-          y: Math.round(Math.max(10, (H - vp.height) / 2 - 26)),
-          w: Math.round(vp.width),
-          h: Math.round(vp.height),
-          name: f.name + ' 第' + i + '页',
-          type: 'pdf'
-        });
+        if (token !== importToken) return;
+        var bg = await renderPdfPage(pdf, i, f.name, ratio);
+        if (!bg) continue;
+        var page = newPage();
+        attachBg(page, bg);
+        if (!made) {
+          var cur = S.pages[S.page];
+          if (cur && !cur.strokes.length && !cur.bg && !cur.graph) {
+            S.pages.splice(S.page, 1, page);
+          } else {
+            S.pages.splice(S.page + 1, 0, page);
+            S.page += 1;
+          }
+          lastPage = page;
+          made = 1;
+          redrawAll();
+          syncUI();
+          /* 第 1 页已经能看，剩下的在后台排，不挡住讲课 */
+          toast(total > 1 ? ('已显示第 1 页，后台导入其余 ' + (total - 1) + ' 页…') : '已导入 1 页');
+        } else {
+          var at = lastPage && S.pages.indexOf(lastPage) >= 0 ? S.pages.indexOf(lastPage) + 1 : S.pages.length;
+          S.pages.splice(at, 0, page);
+          lastPage = page;
+          made += 1;
+          syncUI();
+          if (made % 5 === 0) saveSoon();
+        }
+        await nextTick(0);
       }
-
-      if (!created.length) { toast('这个 PDF 没有可用的页面'); return; }
-
-      var first;
-      var curPage = S.pages[S.page];
-      if (curPage && !curPage.strokes.length && !curPage.bg) {
-        S.pages.splice(S.page, 1);
-        first = S.page;
-      } else {
-        first = S.page + 1;
-      }
-      for (var k = 0; k < created.length; k++) {
-        var pg = newPage();
-        attachBg(pg, created[k]);
-        S.pages.splice(first + k, 0, pg);
-      }
-      S.page = first;
-      redrawAll();
-      syncUI();
+      if (token !== importToken) return;
+      if (!made) { toast('这个 PDF 没有可用的页面'); return; }
       saveSoon();
-      toast('已导入 ' + created.length + ' 页' + (pdf.numPages > 20 ? '（仅前 20 页）' : ''));
+      toast('PDF 导入完成：共 ' + made + ' 页' + (pdf.numPages > 20 ? '（仅前 20 页）' : ''));
     } catch (err) {
       toast('PDF 解析失败：' + (err && err.message ? err.message : '未知错误'));
+    } finally {
+      if (pdf) { try { pdf.destroy(); } catch (e) {} }
+    }
+  }
+
+  filePdf.addEventListener('change', function () {
+    var f = filePdf.files && filePdf.files[0];
+    filePdf.value = '';
+    if (f) importPdfFile(f);
+  });
+
+  /* ---------- ZIP / DOCX ---------- */
+
+  async function openZip(buf) {
+    var u8 = new Uint8Array(buf);
+    var dv = new DataView(buf);
+    var eocd = -1;
+    var min = Math.max(0, u8.length - 65557);
+    for (var i = u8.length - 22; i >= min; i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error('不是有效的 docx 文件');
+    var count = dv.getUint16(eocd + 10, true);
+    var cd = dv.getUint32(eocd + 16, true);
+    var map = {};
+    for (var n = 0; n < count; n++) {
+      if (cd + 46 > u8.length || dv.getUint32(cd, true) !== 0x02014b50) break;
+      var method = dv.getUint16(cd + 10, true);
+      var csize = dv.getUint32(cd + 20, true);
+      var nameLen = dv.getUint16(cd + 28, true);
+      var extraLen = dv.getUint16(cd + 30, true);
+      var cmtLen = dv.getUint16(cd + 32, true);
+      var lho = dv.getUint32(cd + 42, true);
+      var name = new TextDecoder('utf-8').decode(u8.subarray(cd + 46, cd + 46 + nameLen));
+      map[name] = { method: method, csize: csize, lho: lho };
+      cd += 46 + nameLen + extraLen + cmtLen;
+    }
+    async function read(name) {
+      var e = map[name];
+      if (!e) return null;
+      if (dv.getUint32(e.lho, true) !== 0x04034b50) return null;
+      var nl = dv.getUint16(e.lho + 26, true);
+      var el = dv.getUint16(e.lho + 28, true);
+      var start = e.lho + 30 + nl + el;
+      var data = u8.subarray(start, start + e.csize);
+      if (e.method === 0) return data.slice();
+      if (e.method !== 8) return null;
+      if (typeof DecompressionStream === 'undefined') throw new Error('当前浏览器不支持解压 docx');
+      var stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+    async function text(name) {
+      var b = await read(name);
+      return b ? new TextDecoder('utf-8').decode(b) : null;
+    }
+    return { read: read, text: text, has: function (name) { return !!map[name]; } };
+  }
+
+  async function docxToBlocks(f) {
+    var zip = await openZip(await f.arrayBuffer());
+    var xml = await zip.text('word/document.xml');
+    if (!xml) throw new Error('docx 里没有正文');
+    var doc = new DOMParser().parseFromString(xml, 'application/xml');
+    var body = doc.getElementsByTagName('w:body')[0];
+    if (!body) throw new Error('docx 正文无法读取');
+
+    var rels = {};
+    var relXml = await zip.text('word/_rels/document.xml.rels');
+    if (relXml) {
+      var rd = new DOMParser().parseFromString(relXml, 'application/xml');
+      var rs = rd.getElementsByTagName('Relationship');
+      for (var i = 0; i < rs.length; i++) {
+        var id = rs[i].getAttribute('Id');
+        var target = rs[i].getAttribute('Target');
+        if (id && target) rels[id] = target.replace(/^\.\//, '');
+      }
+    }
+
+    var blocks = [];
+    await walkDoc(body, blocks, zip, rels);
+    return blocks;
+  }
+
+  function el(tag, list) {
+    if (!list) return null;
+    for (var i = 0; i < list.length; i++) if (list[i].localName === tag) return list[i];
+    return null;
+  }
+  function valOf(node, attr, dflt) {
+    if (!node) return dflt;
+    var v = node.getAttribute(attr);
+    return v === null || v === '' ? dflt : v;
+  }
+
+  async function walkDoc(node, blocks, zip, rels) {
+    for (var i = 0; i < node.childNodes.length; i++) {
+      var ch = node.childNodes[i];
+      if (ch.nodeType !== 1) continue;
+      if (ch.localName === 'p') {
+        var pb = await parseDocParagraph(ch, zip, rels);
+        if (pb) blocks.push(pb);
+      } else if (ch.localName === 'tbl') {
+        parseDocTable(ch, blocks);
+      } else if (ch.localName === 'sdt' || ch.localName === 'sdtContent' || ch.localName === 'ins' || ch.localName === 'customXml' || ch.localName === 'smartTag') {
+        await walkDoc(ch, blocks, zip, rels);
+      }
+    }
+  }
+
+  async function parseDocParagraph(p, zip, rels) {
+    var pPr = el('pPr', p.childNodes);
+    var style = '';
+    var align = 'left';
+    var indent = 0;
+    var before = 0, after = 0;
+    var pageBreak = false;
+    if (pPr) {
+      style = valOf(el('pStyle', pPr.childNodes), 'w:val', '');
+      var jc = valOf(el('jc', pPr.childNodes), 'w:val', 'left');
+      if (jc === 'center') align = 'center';
+      else if (jc === 'right' || jc === 'end') align = 'right';
+      var ind = el('ind', pPr.childNodes);
+      if (ind) indent = Math.round((parseFloat(valOf(ind, 'w:firstLine', '0')) || 0) * 0.104);
+      var sp = el('spacing', pPr.childNodes);
+      if (sp) {
+        before = Math.round((parseFloat(valOf(sp, 'w:before', '0')) || 0) * 0.104);
+        after = Math.round((parseFloat(valOf(sp, 'w:after', '0')) || 0) * 0.104);
+      }
+    }
+    var heading = 0;
+    var m = /(?:heading|标题)\s*([1-6])/i.exec(style);
+    if (m) heading = parseInt(m[1], 10) || 1;
+    var ol = el('outlineLvl', pPr ? pPr.childNodes : null);
+    if (!heading && ol) heading = Math.min(6, (parseInt(valOf(ol, 'w:val', '0'), 10) || 0) + 1);
+    var baseSize = heading ? [0, 34, 29, 26, 24, 23, 22][heading] : 24;
+    var baseBold = !!heading;
+    var listLike = /list\s*(bullet|number)|listbullet|listnumber/i.test(style);
+
+    var runs = [];
+    var imgs = [];
+    var rs = p.getElementsByTagName('w:r');
+    for (var i = 0; i < rs.length; i++) {
+      var r = rs[i];
+      var rPr = el('rPr', r.childNodes);
+      var bold = baseBold, italic = false, underline = false, size = baseSize, color = '#1f2328';
+      if (rPr) {
+        var b = el('b', rPr.childNodes);
+        if (b) bold = valOf(b, 'w:val', '1') !== '0' && valOf(b, 'w:val', 'true') !== 'false';
+        var it = el('i', rPr.childNodes);
+        if (it) italic = valOf(it, 'w:val', '1') !== '0' && valOf(it, 'w:val', 'true') !== 'false';
+        var un = el('u', rPr.childNodes);
+        if (un && valOf(un, 'w:val', 'single') !== 'none') underline = true;
+        var sz = el('sz', rPr.childNodes);
+        if (sz) {
+          var half = parseFloat(valOf(sz, 'w:val', '0'));
+          if (half > 0) size = Math.round(half * 1.04);
+        }
+        var col = el('color', rPr.childNodes);
+        if (col) {
+          var cv = valOf(col, 'w:val', 'auto');
+          if (/^[0-9a-fA-F]{6}$/.test(cv)) color = '#' + cv.toLowerCase();
+        }
+      }
+      var txt = '';
+      for (var j = 0; j < r.childNodes.length; j++) {
+        var cn = r.childNodes[j];
+        if (cn.nodeType !== 1) continue;
+        if (cn.localName === 't') txt += cn.textContent;
+        else if (cn.localName === 'tab') txt += '    ';
+        else if (cn.localName === 'br') {
+          if (cn.getAttribute('w:type') === 'page') pageBreak = true;
+          else txt += '\n';
+        } else if (cn.localName === 'drawing') {
+          var pic = await docDrawing(cn, zip, rels);
+          if (pic) imgs.push(pic);
+        }
+      }
+      if (txt) runs.push({ t: txt, b: bold, i: italic, u: underline, size: size, color: color });
+    }
+    if (!runs.length && !imgs.length && !pageBreak) return null;
+    if (listLike && !heading && runs.length) runs[0].t = '· ' + runs[0].t;
+    return { type: 'p', runs: runs, align: align, indent: indent, before: before, after: after, pageBreak: pageBreak, imgs: imgs };
+  }
+
+  async function docDrawing(drawing, zip, rels) {
+    var blip = drawing.getElementsByTagName('a:blip')[0];
+    if (!blip) return null;
+    var embed = blip.getAttribute('r:embed');
+    var rel = rels[embed];
+    if (!rel) return null;
+    var path = 'word/' + rel;
+    var data = await zip.read(path);
+    if (!data) return null;
+    var ext = extOf(rel);
+    var mime = ext === 'png' ? 'image/png' : ext === 'gif' ? 'image/gif' : ext === 'svg' ? 'image/svg+xml' : ext === 'bmp' ? 'image/bmp' : 'image/jpeg';
+    var url = URL.createObjectURL(new Blob([data], { type: mime }));
+    var img = new Image();
+    img.src = url;
+    try { await img.decode(); } catch (e) { URL.revokeObjectURL(url); return null; }
+    docTempUrls.push(url);
+    var ex = drawing.getElementsByTagName('wp:extent')[0] || drawing.getElementsByTagName('a:ext')[0];
+    var w = ex ? parseFloat(ex.getAttribute('cx')) / 9525 : img.naturalWidth;
+    var h = ex ? parseFloat(ex.getAttribute('cy')) / 9525 : img.naturalHeight;
+    if (!(w > 4) || !(h > 4)) { w = img.naturalWidth; h = img.naturalHeight; }
+    return { src: url, w: w, h: h, el: img };
+  }
+
+  function parseDocTable(tbl, blocks) {
+    var rows = tbl.getElementsByTagName('w:tr');
+    for (var i = 0; i < rows.length; i++) {
+      var cells = rows[i].getElementsByTagName('w:tc');
+      var parts = [];
+      for (var j = 0; j < cells.length; j++) {
+        var ts = cells[j].getElementsByTagName('w:t');
+        var buf = '';
+        for (var k = 0; k < ts.length; k++) buf += ts[k].textContent;
+        if (buf.trim()) parts.push(buf.trim());
+      }
+      if (parts.length) {
+        blocks.push({ type: 'p', runs: [{ t: parts.join('    ｜    '), b: false, i: false, size: 21, color: '#374151' }], align: 'left', before: 4, after: 4, indent: 0 });
+      }
+    }
+  }
+
+  /* ---------- 文本 / Markdown ---------- */
+
+  async function readTextSmart(f) {
+    var buf = await f.arrayBuffer();
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+    catch (e) {
+      try { return new TextDecoder('gbk').decode(buf); }
+      catch (e2) { return new TextDecoder('utf-8').decode(buf); }
+    }
+  }
+
+  function textToBlocks(text) {
+    var lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+    var blocks = [];
+    var inFence = false;
+    for (var i = 0; i < lines.length; i++) {
+      var raw = lines[i].replace(/\t/g, '    ');
+      if (/^\s*```/.test(raw)) { inFence = !inFence; continue; }
+      if (!raw.trim()) { blocks.push({ type: 'p', runs: [{ t: ' ', size: 12 }], before: 0, after: 0, indent: 0 }); continue; }
+      var t = raw;
+      var size = 24, bold = false, indent = 0, before = 0;
+      if (!inFence) {
+        var hm = /^\s*(#{1,6})\s+(.*)$/.exec(t);
+        if (hm) {
+          var lvl = hm[1].length;
+          size = [0, 34, 29, 26, 24, 23, 22][lvl];
+          bold = true;
+          t = hm[2];
+          before = 10;
+        } else if (/^\s*[-*+]\s+/.test(t)) {
+          t = '· ' + t.replace(/^\s*[-*+]\s+/, '');
+          indent = 22;
+        } else if (/^\s*\d+[.)]\s+/.test(t)) {
+          indent = 22;
+        }
+      }
+      t = t.replace(/\*\*(.+?)\*\*/g, '$1').replace(/\*(.+?)\*/g, '$1').replace(/`([^`]+)`/g, '$1');
+      blocks.push({ type: 'p', runs: [{ t: t, b: bold, i: false, size: size, color: '#1f2328' }], align: 'left', before: before, after: 0, indent: indent });
+    }
+    return blocks;
+  }
+
+  /* ---------- 文档排版：按屏幕比例分页，字够大，讲台上看得清 ---------- */
+
+  var DOC_FONT_FAMILY = '"Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Source Han Sans SC",sans-serif';
+  var docMeasureCache = {};
+  var docTempUrls = [];
+
+  function docFont(run) {
+    return (run.i ? 'italic ' : '') + (run.b ? '700 ' : '') + (run.size || 24) + 'px ' + DOC_FONT_FAMILY;
+  }
+
+  function docMeasure(ctx, text, run) {
+    var f = docFont(run);
+    var key = f + '|' + text;
+    var v = docMeasureCache[key];
+    if (v === undefined) {
+      ctx.font = f;
+      v = ctx.measureText(text).width;
+      docMeasureCache[key] = v;
+    }
+    return v;
+  }
+
+  function docLayout(ctx, block, maxW) {
+    var tokens = [];
+    var runs = block.runs || [];
+    for (var i = 0; i < runs.length; i++) {
+      var run = runs[i];
+      var parts = String(run.t || '').match(/[A-Za-z0-9]+(?:[’'._-][A-Za-z0-9]+)*|[ \t]+|\n|[^A-Za-z0-9 \t\n]/g) || [];
+      for (var j = 0; j < parts.length; j++) tokens.push({ t: parts[j], run: run });
+    }
+    var lines = [], line = [], lineW = 0, lineH = 0;
+    function flush() { lines.push({ tokens: line, w: lineW, h: lineH || 34 }); line = []; lineW = 0; lineH = 0; }
+    for (var k = 0; k < tokens.length; k++) {
+      var tk = tokens[k];
+      if (tk.t === '\n') { flush(); continue; }
+      var w = docMeasure(ctx, tk.t, tk.run);
+      if (lineW + w > maxW && lineW > 0) {
+        if (/^[ \t]+$/.test(tk.t)) { flush(); continue; }
+        flush();
+      }
+      if (w > maxW && tk.t.length > 1) {
+        for (var c = 0; c < tk.t.length; c++) {
+          var ch = tk.t.charAt(c);
+          var cw = docMeasure(ctx, ch, tk.run);
+          if (lineW + cw > maxW && lineW > 0) flush();
+          line.push({ t: ch, run: tk.run });
+          lineW += cw;
+          lineH = Math.max(lineH, (tk.run.size || 24) * 1.62);
+        }
+        continue;
+      }
+      line.push(tk);
+      lineW += w;
+      lineH = Math.max(lineH, (tk.run.size || 24) * 1.62);
+    }
+    if (line.length) flush();
+    if (!lines.length) lines.push({ tokens: [], w: 0, h: (block.runs && block.runs[0] && block.runs[0].size || 24) * 1.62 });
+    return lines;
+  }
+
+  function drawDocLines(ctx, block, lines, left, top, maxW) {
+    var y = top;
+    for (var i = 0; i < lines.length; i++) {
+      var ln = lines[i];
+      var ox = 0;
+      if (block.align === 'center') ox = (maxW - ln.w) / 2;
+      else if (block.align === 'right') ox = maxW - ln.w;
+      var x = left + ox + (i === 0 ? (block.indent || 0) : 0);
+      for (var j = 0; j < ln.tokens.length; j++) {
+        var tk = ln.tokens[j];
+        var run = tk.run;
+        ctx.font = docFont(run);
+        ctx.fillStyle = run.color || '#1f2328';
+        ctx.fillText(tk.t, x, y + ln.h / 2);
+        if (run.u) {
+          var uw = docMeasure(ctx, tk.t, run);
+          ctx.fillRect(x, y + ln.h * 0.82, uw, Math.max(1, (run.size || 24) / 16));
+        }
+        x += docMeasure(ctx, tk.t, run);
+      }
+      y += ln.h;
+    }
+    return y;
+  }
+
+  function renderDocPages(blocks) {
+    var pw = Math.round(Math.min(1500, Math.max(900, W - 110)));
+    var ph = Math.round(Math.min(1120, Math.max(560, H - 190)));
+    var scale = Math.min(2, Math.max(1.25, DPR));
+    var margin = Math.round(Math.min(84, pw * 0.055));
+    var maxW = pw - margin * 2;
+    var bottom = ph - margin - 24;
+    var pages = [];
+    var c = null, ctx = null, y = 0, pageNo = 0;
+
+    function startPage() {
+      c = document.createElement('canvas');
+      c.width = Math.round(pw * scale);
+      c.height = Math.round(ph * scale);
+      ctx = c.getContext('2d');
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, pw, ph);
+      y = margin;
+      pageNo += 1;
+    }
+    function endPage() {
+      ctx.fillStyle = '#9aa1ad';
+      ctx.font = '13px ' + DOC_FONT_FAMILY;
+      ctx.textAlign = 'center';
+      ctx.fillText(String(pageNo), pw / 2, ph - 22);
+      ctx.textAlign = 'left';
+      pages.push({ src: canvasToSrc(c, 0.9), w: pw, h: ph, name: '文档第 ' + pageNo + ' 页', type: 'doc' });
+      c = null;
+      ctx = null;
+    }
+
+    startPage();
+    for (var i = 0; i < blocks.length; i++) {
+      var b = blocks[i];
+      if (b.pageBreak) {
+        endPage();
+        startPage();
+        continue;
+      }
+      if (b.type === 'img') {
+        if (!b.el) continue;
+        var maxH = bottom - margin - 20;
+        var s = Math.min(maxW / b.w, maxH / b.h, 1);
+        var iw = Math.max(20, Math.round(b.w * s));
+        var ih = Math.max(20, Math.round(b.h * s));
+        if (y + ih > bottom) { endPage(); startPage(); }
+        ctx.drawImage(b.el, margin + (maxW - iw) / 2, y, iw, ih);
+        y += ih + 14;
+        continue;
+      }
+      y += b.before || 0;
+      var lines = docLayout(ctx, b, maxW - (b.indent || 0));
+      for (var li = 0; li < lines.length; li++) {
+        var lh = lines[li].h;
+        if (y + lh > bottom) { endPage(); startPage(); }
+        var one = [lines[li]];
+        drawDocLines(ctx, b, one, margin, y, maxW);
+        y += lh;
+      }
+      y += b.after || 0;
+      if (b.imgs && b.imgs.length) {
+        for (var ii = 0; ii < b.imgs.length; ii++) {
+          var im = b.imgs[ii];
+          var mh = bottom - margin - 20;
+          var ss = Math.min(maxW / im.w, mh / im.h, 1);
+          var w2 = Math.max(20, Math.round(im.w * ss));
+          var h2 = Math.max(20, Math.round(im.h * ss));
+          if (y + h2 > bottom) { endPage(); startPage(); }
+          ctx.drawImage(im.el, margin + (maxW - w2) / 2, y, w2, h2);
+          y += h2 + 12;
+        }
+      }
+    }
+    endPage();
+    return pages;
+  }
+
+  async function importDocFile(f) {
+    if (!f) return;
+    var ext = extOf(f.name);
+    var token = ++importToken;
+    if (ext === 'txt' || ext === 'md' || ext === 'markdown') {
+      toast('正在读取文本…');
+      try {
+        var text = await readTextSmart(f);
+        if (token !== importToken) return;
+        var blocks = textToBlocks(text);
+        if (!blocks.length) { toast('这个文件是空的'); return; }
+        var pages = renderDocPages(blocks);
+        addPagesFromBgs(pages);
+        toast('已导入文本：' + f.name + '（' + pages.length + ' 页）');
+      } catch (e) {
+        toast('文本读取失败：' + (e.message || '未知错误'));
+      }
+      return;
+    }
+    if (ext !== 'docx') {
+      toast('暂不支持 .' + (ext || '未知') + '，请另存为 PDF 或 .docx 再导入');
+      return;
+    }
+    toast('正在解析 Word 文档…');
+    try {
+      var bs = await docxToBlocks(f);
+      if (token !== importToken) return;
+      if (!bs.length) { toast('这个 Word 文档没有可显示的文字'); return; }
+      var pgs = renderDocPages(bs);
+      addPagesFromBgs(pgs);
+      for (var ui = 0; ui < docTempUrls.length; ui++) { try { URL.revokeObjectURL(docTempUrls[ui]); } catch (e3) {} }
+      docTempUrls = [];
+      toast('已导入 Word：' + f.name + '（' + pgs.length + ' 页）');
+    } catch (e) {
+      toast('Word 解析失败：' + (e && e.message ? e.message : '未知错误') + '；可另存为 PDF 再导入');
+    }
+  }
+
+  fileDoc.addEventListener('change', function () {
+    var f = fileDoc.files && fileDoc.files[0];
+    fileDoc.value = '';
+    if (f) importDocFile(f);
+  });
+
+  /* ---------- 拖拽打开 ---------- */
+
+  var IMG_EXT = { jpg: 1, jpeg: 1, png: 1, webp: 1, bmp: 1, gif: 1, svg: 1, avif: 1 };
+  var DOC_EXT = { docx: 1, txt: 1, md: 1, markdown: 1 };
+  var dragDepth = 0;
+
+  function dragHasFiles(e) {
+    var dt = e.dataTransfer;
+    if (!dt) return false;
+    var types = dt.types;
+    if (!types) return false;
+    for (var i = 0; i < types.length; i++) if (types[i] === 'Files') return true;
+    return false;
+  }
+
+  window.addEventListener('dragenter', function (e) {
+    if (!dragHasFiles(e)) return;
+    e.preventDefault();
+    dragDepth += 1;
+    dropMask.classList.add('on');
+  });
+  window.addEventListener('dragover', function (e) {
+    if (!dragHasFiles(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  });
+  window.addEventListener('dragleave', function () {
+    if (!dragDepth) return;
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (!dragDepth) dropMask.classList.remove('on');
+  });
+  window.addEventListener('blur', function () { dragDepth = 0; dropMask.classList.remove('on'); });
+  window.addEventListener('drop', function (e) {
+    if (!dragHasFiles(e)) return;
+    e.preventDefault();
+    dragDepth = 0;
+    dropMask.classList.remove('on');
+    var files = Array.prototype.slice.call(e.dataTransfer.files || []);
+    if (!files.length) return;
+    var imgs = [], docs = [], pdfs = [], boards = [], bad = [];
+    for (var i = 0; i < files.length; i++) {
+      var ex = extOf(files[i].name);
+      if (ex === 'pdf') pdfs.push(files[i]);
+      else if (ex === 'board') boards.push(files[i]);
+      else if (IMG_EXT[ex]) imgs.push(files[i]);
+      else if (DOC_EXT[ex]) docs.push(files[i]);
+      else bad.push(files[i]);
+    }
+    if (boards.length && typeof openProjectFile === 'function') { openProjectFile(boards[0]); return; }
+    if (pdfs.length) { importPdfFile(pdfs[0]); return; }
+    if (docs.length) { importDocFile(docs[0]); return; }
+    if (imgs.length) { importImages(imgs); return; }
+    if (bad.length) {
+      var ex2 = extOf(bad[0].name);
+      if (ex2 === 'ppt' || ex2 === 'pptx') toast('PPT 请先在 PowerPoint / WPS 里另存为 PDF 再导入');
+      else if (ex2 === 'doc') toast('旧版 .doc 请先另存为 .docx 或 PDF');
+      else if (ex2 === 'xls' || ex2 === 'xlsx') toast('表格请先另存为 PDF 再导入');
+      else toast('不支持这种文件：' + (bad[0].name || ''));
     }
   });
 
@@ -3258,6 +3904,10 @@
     });
     var taperToggle = document.getElementById('taperToggle');
     if (taperToggle) taperToggle.checked = !!S.taper;
+    var pressRow = document.getElementById('pressRow');
+    if (pressRow) pressRow.hidden = S.tool !== 'pen';
+    var pressToggle = document.getElementById('pressToggle');
+    if (pressToggle) pressToggle.checked = S.press !== false;
 
     if (isEr) {
       var bd = eraserBaseSize();
@@ -3359,6 +4009,14 @@
     taperToggle.addEventListener('change', function () {
       S.taper = !!taperToggle.checked;
       saveSoon();
+    });
+  }
+
+  var pressToggle = document.getElementById('pressToggle');
+  if (pressToggle) {
+    pressToggle.addEventListener('change', function () {
+      S.press = !!pressToggle.checked;
+      toast(S.press ? '压感笔已打开' : '压感笔已关闭，线条等宽');
     });
   }
 
@@ -4287,7 +4945,7 @@
     closePops();
     showDialog({
       title: 'ClassBoard 课堂白板',
-      sub: 'v1.6 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：在 v1.5 的 STP 笔感之上新增函数图像——输入 y=f(x) 表达式即可生成坐标网格、刻度与曲线，最多三条曲线，可拖动、缩放并随页面保存和导出；板中板打开时会按比例带入当前页的函数图像，可直接在上面圈画。保留墨黑/墨绿/深灰黑板、课堂骰子、计时器、PDF / 图片批注、页面总览、专注模式与截屏批注。',
+      sub: 'v1.7 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：新增 Word / 文本导入，支持 JPG / PNG / WebP / SVG / GIF 多图一次导入，PDF 先出第 1 页再后台续排；图片导入前自动缩到屏幕够用的尺寸，翻页和自动保存都更快。粗细面板新增「压感笔」开关，关掉即等宽线条。保留 v1.6 函数图像、板中板带图、课堂骰子、计时器、页面总览与截屏批注。',
       rows: helpRows() +
         '<div class="row"><span>图形</span><span>选图形后拖动画出，按住 <kbd>Shift</kbd> 画正</span></div>' +
         '<div class="row"><span>函数图像</span><span><kbd>6</kbd> 打开面板；输入 2x+1、x^2、sin(x) 等，最多三条；拖动移动、右下角缩放</span></div>' +
@@ -4299,8 +4957,9 @@
         '<div class="row"><span>截屏批注</span><span>右上角显示器按钮，允许屏幕共享后截成底图</span></div>' +
         '<div class="row"><span>粘贴截图</span><span><kbd>Win</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> 截图后按 <kbd>Ctrl</kbd>+<kbd>V</kbd></span></div>' +
         '<div class="row"><span>工程文件</span><span>底部「更多」→ 保存 / 打开 .board</span></div>' +
+        '<div class="row"><span>导入文件</span><span>底部图片按钮：图片可多选；PDF 先显示第 1 页；Word / 文本自动排版。也可把文件直接拖进白板</span></div>' +
         '<div class="row"><span>笔型</span><span>硬笔：压感 + 时间笔锋（<kbd>1</kbd>）；软笔：等宽平滑不吃压力（<kbd>2</kbd>）；荧光笔：等宽半透明（<kbd>3</kbd>）</span></div>' +
-        '<div class="row"><span>笔宽 / 笔锋</span><span>底部粗细按钮调整 0.5–20 px；面板里可开关「时间笔锋」</span></div>' +
+        '<div class="row"><span>笔宽 / 笔锋</span><span>底部粗细按钮调整 0.5–20 px；面板里可开关「压感笔」和「时间笔锋」，关掉压感即等宽线条</span></div>' +
         '<div class="row"><span>橡皮</span><span><kbd>4</kbd> 切换；粗细面板里选五档大小与圆形 / 黑板擦，快速擦动时自动变大</span></div>' +
         '<div class="row"><span>手写笔</span><span>支持 Windows Ink 压感、低延迟原始点与手掌抑制</span></div>' +
         '<div class="row"><span>板中板</span><span>可拖动、右下角缩放、右上角最大化；自动带入当前页函数图像，「图像」按钮可隐藏</span></div>',
