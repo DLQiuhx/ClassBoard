@@ -285,6 +285,8 @@
     cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:19px;line-height:1;
   }
   .mini-tools button:hover{background:#eef1f6;}
+  .mini-tools button.on{background:#e8f0fe;color:#2c6bed;}
+  .mini-tools button.dis{opacity:.38;}
   .mini-tools svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
   #miniCanvas{flex:1;width:100%;height:100%;display:block;touch-action:none;background:#fff;cursor:crosshair;}
   .mini-size{
@@ -884,6 +886,9 @@
   <div class="mini-head" id="miniHead">
     <span class="mini-title">板中板</span>
     <div class="mini-tools">
+      <button id="miniGraph" class="on" title="显示 / 隐藏当前页函数图像">
+        <svg viewBox="0 0 24 24"><path d="M4 18V5"/><path d="M4 18h15"/><path d="M7 15c2.2-6.4 4.3-8.6 6.2-6.2 1.6 2.1 2.6 4.6 4.8 4.2"/></svg>
+      </button>
       <button id="miniMax" title="最大化 / 还原">⤢</button>
       <button id="miniUndo" title="撤销">
         <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h9a6 6 0 0 1 0 12h-3"/></svg>
@@ -984,6 +989,7 @@
       c.getContext('2d').setTransform(DPR, 0, 0, DPR, 0, 0);
     });
     redrawAll();
+    if (typeof mini !== 'undefined' && mini && !mini.hidden) miniResize();
   }
 
   /* ---------------- 绘制 ---------------- */
@@ -1754,6 +1760,7 @@
     drawFuncGraph(bgctx, page);
     clearLive();
     drawGraphChrome(lctx);
+    if (typeof mini !== 'undefined' && mini && !mini.hidden) { syncMiniGraphBtn(); miniRedraw(); }
   }
 
   function attachBg(page, bg) {
@@ -1782,6 +1789,7 @@
     }
     clearLive();
     drawGraphChrome(lctx);
+    if (typeof mini !== 'undefined' && mini && !mini.hidden) { syncMiniGraphBtn(); miniRedraw(); }
   }
 
   function drawLive() {
@@ -2738,6 +2746,8 @@
   var miniSize = document.getElementById('miniSize');
   var miniBtn = document.getElementById('miniBtn');
   var miniState = { strokes: [], redo: [], drawing: null, pid: null, dpr: 1 };
+  var miniShowGraph = true;
+  var miniGraphBtn = document.getElementById('miniGraph');
 
   function miniResize() {
     var r = miniCanvas.getBoundingClientRect();
@@ -2749,12 +2759,63 @@
     miniRedraw();
   }
 
+  function miniGraphFit() {
+    if (!miniShowGraph) return null;
+    var page = S.pages[S.page];
+    var g = page && page.graph;
+    if (!g || !(g.w > 20) || !(g.h > 20)) return null;
+    var r = miniCanvas.getBoundingClientRect();
+    var mw = r.width, mh = r.height;
+    if (mw < 40 || mh < 40) return null;
+    var pad = 14;
+    var sc = Math.min((mw - pad * 2) / g.w, (mh - pad * 2) / g.h);
+    if (!(sc > 0)) return null;
+    return { s: sc, ox: (mw - g.w * sc) / 2 - g.x * sc, oy: (mh - g.h * sc) / 2 - g.y * sc };
+  }
+
   function miniRedraw() {
     mctx.save();
     mctx.setTransform(1, 0, 0, 1, 0, 0);
     mctx.clearRect(0, 0, miniCanvas.width, miniCanvas.height);
     mctx.restore();
+
+    var fit = miniGraphFit();
+    if (fit) {
+      var g0 = S.pages[S.page].graph;
+      /* 缩得太小时刻度数字会糊成一团，只保留网格与坐标轴 */
+      var g1 = fit.s >= 0.6 ? g0 : { exprs: g0.exprs, xmin: g0.xmin, xmax: g0.xmax, ymin: g0.ymin, ymax: g0.ymax,
+        autoY: g0.autoY, grid: g0.grid, axes: g0.axes, tick: false, equal: g0.equal,
+        x: g0.x, y: g0.y, w: g0.w, h: g0.h };
+      mctx.save();
+      mctx.translate(fit.ox, fit.oy);
+      mctx.scale(fit.s, fit.s);
+      drawFuncGraph(mctx, { graph: g1, paper: 'white' });
+      mctx.restore();
+    }
+
     for (var i = 0; i < miniState.strokes.length; i++) drawStroke(mctx, miniState.strokes[i], false);
+  }
+
+  function syncMiniGraphBtn() {
+    if (!miniGraphBtn) return;
+    var pg = S.pages[S.page];
+    miniGraphBtn.classList.toggle('on', !!miniShowGraph);
+    miniGraphBtn.classList.toggle('dis', !(pg && pg.graph));
+    miniGraphBtn.title = pg && pg.graph
+      ? (miniShowGraph ? '当前已显示本页函数图像，点击隐藏' : '当前未显示本页函数图像，点击显示')
+      : '当前页没有函数图像';
+  }
+
+  if (miniGraphBtn) {
+    miniGraphBtn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+    miniGraphBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      miniShowGraph = !miniShowGraph;
+      syncMiniGraphBtn();
+      miniRedraw();
+      var pg = S.pages[S.page];
+      if (miniShowGraph && !(pg && pg.graph)) toast('当前页没有函数图像，可按 6 在主白板添加');
+    });
   }
 
   function miniPoint(e) {
@@ -2853,12 +2914,33 @@
   miniCanvas.addEventListener('pointercancel', miniEnd);
   miniCanvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
+  function miniDodgeFromPanel() {
+    if (mini.hidden || mini.classList.contains('max')) return;
+    var panel = document.getElementById('funcCard');
+    if (!panel || panel.hidden) return;
+    var pr = panel.getBoundingClientRect(), mr = mini.getBoundingClientRect();
+    var hit = !(mr.right <= pr.left || mr.left >= pr.right || mr.bottom <= pr.top || mr.top >= pr.bottom);
+    if (!hit) return;
+    var w = mr.width, h = mr.height;
+    var left = pr.left - w - 12;
+    if (left < 8) left = Math.min(Math.max(8, window.innerWidth - w - 8), pr.right + 12);
+    left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
+    var top = Math.max(8, Math.min(mr.top, window.innerHeight - h - 8));
+    mini.style.left = left + 'px';
+    mini.style.top = top + 'px';
+    mini.style.right = 'auto';
+    mini.style.bottom = 'auto';
+    miniResize();
+  }
+
   function openMini() {
     mini.hidden = false;
     miniBtn.classList.add('on');
+    syncMiniGraphBtn();
     miniResize();
-    requestAnimationFrame(miniResize);
-    toast('板中板已打开，拖动标题栏可移动');
+    requestAnimationFrame(function () { miniResize(); miniDodgeFromPanel(); });
+    var pg = S.pages[S.page];
+    toast(pg && pg.graph && miniShowGraph ? '板中板已带入当前页函数图像' : '板中板已打开，拖动标题栏可移动');
   }
 
   function closeMini() {
@@ -3574,6 +3656,7 @@
   function openFuncPanel() {
     funcCard.hidden = false;
     syncFuncPanel();
+    requestAnimationFrame(function () { if (typeof miniDodgeFromPanel === 'function') miniDodgeFromPanel(); });
   }
 
   function refreshFuncPanelIfOpen() {
@@ -4204,7 +4287,7 @@
     closePops();
     showDialog({
       title: 'ClassBoard 课堂白板',
-      sub: 'v1.6 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：在 v1.5 的 STP 笔感之上新增函数图像——输入 y=f(x) 表达式即可生成坐标网格、刻度与曲线，最多三条曲线，可拖动、缩放并随页面保存和导出。保留墨黑/墨绿/深灰黑板、课堂骰子、计时器、PDF / 图片批注、板中板、页面总览、专注模式与截屏批注。',
+      sub: 'v1.6 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：在 v1.5 的 STP 笔感之上新增函数图像——输入 y=f(x) 表达式即可生成坐标网格、刻度与曲线，最多三条曲线，可拖动、缩放并随页面保存和导出；板中板打开时会按比例带入当前页的函数图像，可直接在上面圈画。保留墨黑/墨绿/深灰黑板、课堂骰子、计时器、PDF / 图片批注、页面总览、专注模式与截屏批注。',
       rows: helpRows() +
         '<div class="row"><span>图形</span><span>选图形后拖动画出，按住 <kbd>Shift</kbd> 画正</span></div>' +
         '<div class="row"><span>函数图像</span><span><kbd>6</kbd> 打开面板；输入 2x+1、x^2、sin(x) 等，最多三条；拖动移动、右下角缩放</span></div>' +
@@ -4220,7 +4303,7 @@
         '<div class="row"><span>笔宽 / 笔锋</span><span>底部粗细按钮调整 0.5–20 px；面板里可开关「时间笔锋」</span></div>' +
         '<div class="row"><span>橡皮</span><span><kbd>4</kbd> 切换；粗细面板里选五档大小与圆形 / 黑板擦，快速擦动时自动变大</span></div>' +
         '<div class="row"><span>手写笔</span><span>支持 Windows Ink 压感、低延迟原始点与手掌抑制</span></div>' +
-        '<div class="row"><span>板中板</span><span>标题栏可拖动，右下角缩放，右上角最大化</span></div>',
+        '<div class="row"><span>板中板</span><span>可拖动、右下角缩放、右上角最大化；自动带入当前页函数图像，「图像」按钮可隐藏</span></div>',
       extra: {
         text: '清空全部',
         onClick: function () {
