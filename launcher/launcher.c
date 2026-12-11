@@ -3,8 +3,12 @@
  * 再用系统自带的 Edge / Chrome 以应用窗口方式打开。
  * 不依赖 WebView2 SDK，Win10 x64 自带 Edge 即可运行。
  */
+#ifndef UNICODE
 #define UNICODE
+#endif
+#ifndef _UNICODE
 #define _UNICODE
+#endif
 #include <windows.h>
 #include <shlobj.h>
 #include <stdio.h>
@@ -12,6 +16,7 @@
 #include <string.h>
 #include <wchar.h>
 #include <stdint.h>
+#include "screenpen.h"
 
 extern const unsigned char html_start[];
 extern const unsigned char html_end[];
@@ -110,16 +115,54 @@ static void fail(const wchar_t *msg) {
   MessageBoxW(NULL, msg, L"ClassBoard", MB_OK | MB_ICONERROR);
 }
 
+/* 让屏幕批注常驻托盘：即使白板窗口关掉，Ctrl+Alt+A 仍可用 */
+static void spawn_screen_pen(void) {
+  wchar_t exe[MAX_PATH * 2], local[MAX_PATH], dir[MAX_PATH * 2], pen[MAX_PATH * 2];
+  wchar_t cmd[MAX_PATH * 4 + 64];
+  STARTUPINFOW si;
+  PROCESS_INFORMATION pi;
+  if (!GetModuleFileNameW(NULL, exe, MAX_PATH * 2)) return;
+  exe[MAX_PATH * 2 - 1] = 0;
+  wcscpy(pen, exe);
+  /* 复制到本机固定目录再启动，U 盘拔出后托盘批注仍可用 */
+  if (SUCCEEDED(SHGetFolderPathW(NULL, CSIDL_LOCAL_APPDATA | CSIDL_FLAG_CREATE, NULL, SHGFP_TYPE_CURRENT, local))) {
+    _snwprintf(dir, MAX_PATH * 2, L"%s\\ClassBoard", local);
+    dir[MAX_PATH * 2 - 1] = 0;
+    CreateDirectoryW(dir, NULL);
+    _snwprintf(pen, MAX_PATH * 2, L"%s\\ClassBoardPen-v19.exe", dir);
+    pen[MAX_PATH * 2 - 1] = 0;
+    if (!file_exists(pen)) {
+      if (!CopyFileW(exe, pen, FALSE)) wcscpy(pen, exe);
+    }
+  }
+  _snwprintf(cmd, MAX_PATH * 4 + 64, L"\"%s\" --screenpen --notify", pen);
+  cmd[MAX_PATH * 4 + 63] = 0;
+  ZeroMemory(&si, sizeof(si));
+  si.cb = sizeof(si);
+  ZeroMemory(&pi, sizeof(pi));
+  if (CreateProcessW(pen, cmd, NULL, NULL, FALSE,
+                     CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW,
+                     NULL, NULL, &si, &pi)) {
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+  }
+}
+
 int wmain(int argc, wchar_t **argv) {
   wchar_t dir[MAX_PATH * 2], target[MAX_PATH * 2], fallback[MAX_PATH * 2], url[MAX_PATH * 8];
   wchar_t edge[MAX_PATH * 2];
-  BOOL extract = FALSE, is_edge = FALSE;
+  BOOL extract = FALSE, is_edge = FALSE, run_pen = FALSE, notify = FALSE;
   wchar_t local[MAX_PATH];
   int i;
 
   for (i = 1; i < argc; i++) {
     if (wcscmp(argv[i], L"--extract") == 0 || wcscmp(argv[i], L"-x") == 0) extract = TRUE;
+    else if (wcscmp(argv[i], L"--screenpen") == 0) run_pen = TRUE;
+    else if (wcscmp(argv[i], L"--notify") == 0) notify = TRUE;
   }
+
+  /* 独立屏幕批注模式：不释放白板、不打开浏览器 */
+  if (run_pen) return screenpen_run(notify);
 
   if (SUCCEEDED(SHGetFolderPathW(NULL, CSIDL_LOCAL_APPDATA | CSIDL_FLAG_CREATE, NULL, SHGFP_TYPE_CURRENT, local))) {
     _snwprintf(dir, MAX_PATH * 2, L"%s\\ClassBoard", local);
@@ -155,6 +198,8 @@ int wmain(int argc, wchar_t **argv) {
 #endif
     return 0;
   }
+
+  spawn_screen_pen();
 
   make_url(target, url, MAX_PATH * 8);
 
