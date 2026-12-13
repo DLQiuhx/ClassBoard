@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#ffffff" />
-<title>ClassBoard v2.5.3 · 课堂白板</title>
+<title>ClassBoard v2.5.4 · 课堂白板</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232c6bed'/%3E%3Cpath d='M9 22l2-6 8-8 4 4-8 8-6 2z' fill='white'/%3E%3C/svg%3E">
 <style>
   :root{
@@ -42,12 +42,13 @@
   .tbtn{
     flex:0 0 auto;width:42px;height:42px;border:0;border-radius:11px;background:transparent;color:#3f4650;
     display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;
-    transition:background .15s ease,color .15s ease,transform .08s ease;
+    transition:background .15s ease,color .15s ease,transform .08s ease,box-shadow .15s ease;
   }
-  .tbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;}
+  .tbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:stroke-width .15s ease;}
   .tbtn:hover{background:#f2f4f8;}
   .tbtn:active{transform:scale(.94);}
-  .tbtn.on{background:var(--accent-soft);color:var(--accent);}
+  .tbtn.on{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 1.5px rgba(44,107,237,.16);}
+  .tbtn.on svg{stroke-width:1.9;}
   .tbtn:disabled{opacity:.32;cursor:default;background:transparent;}
   .tbtn .swatch{
     width:20px;height:20px;border-radius:50%;border:2px solid #fff;
@@ -120,7 +121,8 @@
   .selbtn.done{font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-color:transparent;padding:0 10px;}
   @media (max-width:760px){
     .selbar{bottom:calc(220px + env(safe-area-inset-bottom));gap:6px;}
-    #toast{bottom:calc(220px + env(safe-area-inset-bottom));}
+    /* 提示条抬到选中条上方，不再和选中条叠在一起 */
+    #toast{bottom:calc(272px + env(safe-area-inset-bottom));}
   }
   @media (max-width:420px){
     .selbar{bottom:calc(220px + env(safe-area-inset-bottom));gap:4px;padding:6px;max-width:calc(100vw - 12px);}
@@ -541,7 +543,7 @@
     .timer-pill{top:62px;}
   }
   @media (max-width:420px){
-    #toast{bottom:calc(220px + env(safe-area-inset-bottom));}
+    #toast{bottom:calc(268px + env(safe-area-inset-bottom));}
     .page-dock.left{left:8px;bottom:calc(80px + env(safe-area-inset-bottom));max-width:calc(100vw - 16px);}
     .page-dock.right{right:8px;bottom:calc(142px + env(safe-area-inset-bottom));max-width:calc(100vw - 16px);}
     .pages-pill{padding:6px;gap:1px;}
@@ -732,7 +734,7 @@
     <svg viewBox="0 0 24 24"><path d="M4.5 19.5V4.5"/><path d="M4.5 19.5h15"/><path d="M7 16.5c2.6-.6 4.2-11 6.6-11 1.9 0 2.8 2.6 3.7 5.2.9 2.6 1.9 5.6 4.7 5.6"/><path d="M4.5 7.5h1.6M4.5 13h1.2M11 19.5v-1.4M17 19.5v-1.2"/></svg>
   </button>
   <button class="tbtn" data-tool="select" id="selectToolBtn" title="圈选 (6)" aria-label="圈选">
-    <svg viewBox="0 0 24 24"><path d="M7 4.8c4.2-2 9.4.4 10.8 4.6 1.5 4.2-1.4 8.8-5.6 9.6-4.1.8-7.8-2.1-8.2-5.8-.3-2.7 1.2-5.4 3.6-6.8"/><path d="M7.1 4.9l-.7 3.4M16.9 18.1l.8 2.2M4.2 8.4l2.8-.7" stroke-dasharray="1.8 2.2"/><rect x="16.2" y="3.2" width="4.6" height="4.6" rx="1"/><path d="M18.5 3.2v4.6M16.2 5.5h4.6"/></svg>
+    <svg viewBox="0 0 24 24"><path d="M7.6 6.2c2.7-1.6 6.4-.9 8.3 1.4 1.9 2.5 1.5 6.1-.9 8-2.4 1.8-6.6 2-8.9.1-2.1-1.8-2.7-5.2-1.1-7.6"/><path d="M7.5 6.3L3.3 3.4"/></svg>
   </button>
   <button class="tbtn timer-btn" id="timerBtn" title="课堂计时器 (T)" aria-label="打开课堂计时器">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="13.2" r="7.6"/><path d="M12 9.2v4.2l2.8 1.8"/><path d="M9.4 3.4h5.2"/><path d="M12 3.4v2.2"/></svg>
@@ -1149,9 +1151,11 @@
   /* ---------------- 画布尺寸 ---------------- */
 
   function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, 2.0);
     W = Math.max(1, window.innerWidth);
     H = Math.max(1, window.innerHeight);
+    // 三层全屏画布常驻显存：高分屏上给像素总量设个上限，避免 2x 时一体机合成掉帧
+    var dpr = window.devicePixelRatio || 1;
+    DPR = Math.max(1, Math.min(dpr, 2.0, Math.sqrt(6000000 / (W * H))));
     [bgCanvas, board, live].forEach(function (c) {
       c.width = Math.round(W * DPR);
       c.height = Math.round(H * DPR);
@@ -1270,7 +1274,8 @@
     ctx.restore();
   }
 
-  function drawStroke(ctx, s, preview, liveNow) {
+  // fromIdx：只画从该点起的“尾巴”（书写中的实时层增量补画，长笔迹不再每帧整条重描）
+  function drawStroke(ctx, s, preview, liveNow, fromIdx) {
     if (s.tool === 'shape' || s.shape) { drawShape(ctx, s); return; }
     var pts = s.points;
     if (!pts || !pts.length) return;
@@ -1384,9 +1389,13 @@
     }
 
     // 硬笔：分段变宽 + 中点二次曲线；时间笔锋按“点龄”逐段长开
-    var prevMid = { x: dpts[0].x, y: dpts[0].y };
-    var wPrev = pointWidth(s, dpts[0], liveNow);
-    for (var j = 1; j < dpts.length; j++) {
+    var startJ = Math.max(1, fromIdx || 0);
+    if (startJ >= dpts.length) startJ = dpts.length - 1;
+    var prevMid = startJ > 1
+      ? { x: (dpts[startJ - 1].x + dpts[startJ].x) / 2, y: (dpts[startJ - 1].y + dpts[startJ].y) / 2 }
+      : { x: dpts[0].x, y: dpts[0].y };
+    var wPrev = pointWidth(s, dpts[startJ - 1], liveNow);
+    for (var j = startJ; j < dpts.length; j++) {
       var cur = dpts[j];
       var mid = (j === dpts.length - 1)
         ? { x: cur.x, y: cur.y }
@@ -1554,14 +1563,50 @@
 
   function isEraserStroke(s) { return s && s.tool === 'eraser'; }
 
+  // 圈选加速：把多边形边按高度分桶，射线法只检查当前高度附近的几条边，
+  // 大圈选（几百个顶点）时判定量从“点数 × 顶点数”降到“点数 × 十几条边”
+  function polyBands(pts) {
+    if (pts._bands) return pts._bands;
+    var n = pts.length;
+    var y0 = Infinity, y1 = -Infinity;
+    for (var i = 0; i < n; i++) {
+      var yy = pts[i].y;
+      if (yy < y0) y0 = yy;
+      if (yy > y1) y1 = yy;
+    }
+    var count = 24;
+    var h = Math.max(1e-6, (y1 - y0) / count);
+    var bands = [];
+    for (var b = 0; b < count; b++) bands.push([]);
+    for (var i2 = 0, j = n - 1; i2 < n; j = i2++) {
+      var ya = pts[j].y, yb = pts[i2].y;
+      if (ya === yb) continue;
+      var b0 = Math.max(0, Math.min(count - 1, Math.floor((Math.min(ya, yb) - y0) / h)));
+      var b1 = Math.max(0, Math.min(count - 1, Math.floor((Math.max(ya, yb) - y0) / h)));
+      for (var k = b0; k <= b1; k++) { bands[k].push(j, i2); }
+    }
+    pts._bands = bands;
+    pts._by0 = y0;
+    pts._bh = h;
+    return bands;
+  }
+
   function pointInPolygon(x, y, pts, pb) {
     if (pb && (x < pb.x1 || x > pb.x2 || y < pb.y1 || y > pb.y2)) return false;
     var inside = false;
-    for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-      var xi = pts[i].x, yi = pts[i].y, xj = pts[j].x, yj = pts[j].y;
-      if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi + 1e-12) + xi)) inside = !inside;
+    if (pts && pts.length) {
+      var bands = polyBands(pts);
+      var bi = Math.floor((y - pts._by0) / pts._bh);
+      if (bi < 0) bi = 0; else if (bi >= bands.length) bi = bands.length - 1;
+      var list = bands[bi];
+      for (var t = 0; t < list.length; t += 2) {
+        var j = list[t], i = list[t + 1];
+        var xi = pts[i].x, yi = pts[i].y, xj = pts[j].x, yj = pts[j].y;
+        if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi + 1e-12) + xi)) inside = !inside;
+      }
+      return inside;
     }
-    return inside;
+    return false;
   }
 
   function activeSelectionBox(sel) {
@@ -2894,6 +2939,8 @@
     var page = S.pages[S.page];
     clearMain();
     clearLive();
+    // 实时层被清空：正在书写的笔迹下一帧从整条重画
+    if (S.drawing) { S.drawing._drawn = 0; S.drawing._stable = 0; }
     if (!page) return;
     var v = viewOf(page);
     bctx.save();
@@ -2958,24 +3005,45 @@
   }
 
   function drawLive() {
-    clearLive();
     var page = S.pages[S.page];
+    var d = S.drawing;
+    // 书写中的硬笔 / 软笔：增量补画。只有起笔、切页、全量重绘时才清空实时层。
+    // 笔锋 52ms 内还在长开，所以把“刚长满的稳定段”各画一次、尾巴每帧重画，
+    // 每帧只动新增点和笔尖，长句书写不再每帧重描整条笔迹
+    if (page && d && (d.tool === 'pen' || d.tool === 'brush') && d.points && d.points.length) {
+      var now = performance.now();
+      var pts = d.points;
+      var stableEnd = pts.length - 1;
+      // 关掉笔锋时所有点宽度固定，不用留尾巴
+      if (d.taper) {
+        while (stableEnd > 0 && now - (pts[stableEnd].t || 0) < INK_GROW_MS) stableEnd--;
+      }
+      var from = Math.max(0, Math.min((d._stable || 0) - 1, stableEnd - 1));
+      lctx.save();
+      applyView(lctx, viewOf(page));
+      drawStroke(lctx, d, true, now, from);
+      lctx.restore();
+      d._stable = Math.max(d._stable || 0, stableEnd);
+      d._drawn = pts.length;
+      return;
+    }
+    clearLive();
     if (!page) return;
     var v = viewOf(page);
     lctx.save();
     applyView(lctx, v);
     if (S.selDrag && S.selDrag.started) {
       drawSelectionPreview(lctx);
-    } else if (S.drawing) {
-      if (S.drawing.tool === 'eraser') {
+    } else if (d) {
+      if (d.tool === 'eraser') {
         // 橡皮直接擦墨迹层；只补画新增段，避免每帧重擦整条路径
-        var ed = S.drawing;
-        var drawn = ed._drawn || 0;
-        if (ed.points && ed.points.length > drawn) {
-          var from = drawn > 0 ? drawn - 1 : 0;
+        var ed = d;
+        var drawn2 = ed._drawn || 0;
+        if (ed.points && ed.points.length > drawn2) {
+          var from2 = drawn2 > 0 ? drawn2 - 1 : 0;
           var part = {
             tool: ed.tool, color: ed.color, baseWidth: ed.baseWidth,
-            eraserShape: ed.eraserShape, points: ed.points.slice(from)
+            eraserShape: ed.eraserShape, points: ed.points.slice(from2)
           };
           bctx.save();
           applyView(bctx, v);
@@ -2984,7 +3052,7 @@
           ed._drawn = ed.points.length;
         }
       } else {
-        drawStroke(lctx, S.drawing, true, performance.now());
+        drawStroke(lctx, d, true, performance.now());
       }
     } else {
       drawGraphChrome(lctx);
@@ -3272,6 +3340,8 @@
       eraserShape: S.eraserShape,
       points: [p]
     };
+    // 起笔时清一次实时层，之后每帧只补画新增段
+    clearLive();
     e.preventDefault();
     schedule();
   }
@@ -3326,7 +3396,9 @@
     if (S.lasso && e.pointerId === S.pid) {
       var lwp = screenToWorld(e.clientX, e.clientY, viewOf(S.pages[S.page]));
       var lp = S.lasso.points[S.lasso.points.length - 1];
-      if (!lp || Math.hypot(lwp.x - lp.x, lwp.y - lp.y) > 1.2 / viewOf(S.pages[S.page]).k) {
+      var lk = viewOf(S.pages[S.page]).k;
+      // 圈选只保留约 2.4 屏幕像素一个点：路径照样平滑，判定和重绘都更快
+      if (!lp || Math.hypot(lwp.x - lp.x, lwp.y - lp.y) > 2.4 / lk) {
         S.lasso.points.push(lwp);
       }
       schedule();
@@ -3358,7 +3430,12 @@
       var last = pts[pts.length - 1];
       var dx = wp.x - last.x;
       var dy = wp.y - last.y;
-      if (dx * dx + dy * dy < 0.5) continue;
+      // 亚像素抖点不再收：高采样率手写笔的点数能少一半，重绘、保存、圈选都更快
+      var minD = 0.85 / view.k;
+      if (dx * dx + dy * dy < minD * minD) {
+        var pl = last.p || 0.5, pc = ev.pressure || 0.5;
+        if (Math.abs(pc - pl) < 0.14) continue;
+      }
       pts.push(makePoint(wp.x, wp.y, ev.pressure, e.pointerType, ev.timeStamp));
       added = true;
     }
@@ -6277,7 +6354,7 @@
     closePops();
     showDialog({
       title: 'ClassBoard 课堂白板',
-      sub: 'v2.5.3 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：圈选改为按橡皮擦除后的可见段选择，移动 / 缩放 / 旋转时缺口跟着可见段走，拖到远处也不会重新出现；保留实际范围橡皮光标、自由圈选、顶部旋转图标、双翻页与无限画布。',
+      sub: 'v2.5.4 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：圈选换成更清楚的套索图标，书写改为增量补画（长句不再整条重描）、圈选判定按高度分桶加速，提示条不再压住选中条；保留实际范围橡皮光标、自由圈选、顶部旋转图标、双翻页与无限画布。',
       rows: helpRows() +
         '<div class="row"><span>图形</span><span>选图形后拖动画出，按住 <kbd>Shift</kbd> 画正</span></div>' +
         '<div class="row"><span>函数图像</span><span><kbd>5</kbd> 打开面板；输入 2x+1、x^2、sin(x) 等，最多三条；拖动移动、右下角缩放</span></div>' +
