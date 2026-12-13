@@ -129,7 +129,7 @@ static void spawn_screen_pen(void) {
     _snwprintf(dir, MAX_PATH * 2, L"%s\\ClassBoard", local);
     dir[MAX_PATH * 2 - 1] = 0;
     CreateDirectoryW(dir, NULL);
-    _snwprintf(pen, MAX_PATH * 2, L"%s\\ClassBoardPen-v25.exe", dir);
+    _snwprintf(pen, MAX_PATH * 2, L"%s\\ClassBoardPen-v251.exe", dir);
     pen[MAX_PATH * 2 - 1] = 0;
     if (!file_exists(pen)) {
       if (!CopyFileW(exe, pen, FALSE)) wcscpy(pen, exe);
