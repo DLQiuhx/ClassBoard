@@ -25,7 +25,7 @@
 #endif
 
 #define PEN_APP         L"ClassBoard 屏幕批注"
-#define PEN_MUTEX       L"ClassBoardScreenPen_v19"
+#define PEN_MUTEX       L"ClassBoardScreenPen_v20"
 #define WM_PEN_TRAY     (WM_APP + 10)
 #define HOTKEY_ID       1
 #define BAR_W           480

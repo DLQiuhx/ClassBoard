@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#ffffff" />
-<title>ClassBoard v1.9 · 课堂白板</title>
+<title>ClassBoard v2.0 · 课堂白板</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232c6bed'/%3E%3Cpath d='M9 22l2-6 8-8 4 4-8 8-6 2z' fill='white'/%3E%3C/svg%3E">
 <style>
   :root{
@@ -66,19 +66,40 @@
   }
 
   /* ---------- 顶部：页码 & 操作 ---------- */
+  .bottom-dock{
+    position:fixed;left:18px;bottom:calc(100px + env(safe-area-inset-bottom));z-index:25;
+    display:flex;align-items:flex-end;gap:8px;max-width:calc(100vw - 36px);flex-wrap:wrap;
+  }
   .pages-pill{
-    position:fixed;top:18px;left:18px;z-index:25;display:flex;align-items:center;gap:2px;
-    padding:4px;background:var(--bar);border:1px solid rgba(15,23,42,.06);border-radius:12px;
-    box-shadow:0 6px 18px rgba(15,23,42,.08);backdrop-filter:blur(14px);
+    position:static;z-index:25;
+    display:flex;align-items:center;gap:2px;
+    padding:5px;background:var(--bar);border:1px solid rgba(15,23,42,.06);border-radius:13px;
+    box-shadow:0 6px 18px rgba(15,23,42,.08);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
   }
   .pages-pill button{
-    width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:#4b5563;
-    font-size:16px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    width:36px;height:36px;border:0;border-radius:9px;background:transparent;color:#4b5563;
+    font-size:17px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;
   }
   .pages-pill button:hover{background:#f2f4f8;}
   .pages-pill button:disabled{opacity:.3;cursor:default;background:transparent;}
-  .pages-pill .label{font-size:13px;color:#4b5563;min-width:42px;text-align:center;font-variant-numeric:tabular-nums;}
-  .pages-pill .vline{width:1px;height:18px;background:#e9ebf0;margin:0 2px;}
+  .pages-pill .label{font-size:13px;color:#4b5563;min-width:48px;text-align:center;font-variant-numeric:tabular-nums;}
+  .pages-pill .vline{width:1px;height:20px;background:#e9ebf0;margin:0 2px;}
+
+  /* 无限画布缩放 / 复位，和翻页一起放在左下角 */
+  .zoom-pill{
+    position:static;z-index:25;
+    display:flex;align-items:center;gap:2px;padding:5px;
+    background:var(--bar);border:1px solid rgba(15,23,42,.06);border-radius:13px;
+    box-shadow:0 6px 18px rgba(15,23,42,.08);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  }
+  .zoom-pill button{
+    width:36px;height:36px;border:0;border-radius:9px;background:transparent;color:#4b5563;
+    font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    font-family:inherit;
+  }
+  .zoom-pill button:hover{background:#f2f4f8;}
+  .zoom-pill .zoom-label{min-width:58px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;}
+  .zoom-pill .zoom-reset{font-size:15px;}
 
   .top-actions{position:fixed;top:18px;right:18px;z-index:25;display:flex;gap:8px;}
   .round{
@@ -327,6 +348,7 @@
   /* ---------- v1.2：纸张、图形、页面总览、专注模式 ---------- */
   .toolbar{max-width:96vw;}
   .pages-pill .page-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+  .zoom-pill svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
   .top-actions{gap:7px;}
   .round.accent{color:var(--accent);}
   .round.on{background:var(--accent-soft);color:var(--accent);}
@@ -386,10 +408,10 @@
     opacity:.34;transition:opacity .18s,background .18s;backdrop-filter:blur(10px);
   }
   .focus-exit:hover{opacity:1;background:#fff;}
-  body.focus .pages-pill,body.focus .top-actions,body.focus .toolbar{opacity:0;pointer-events:none;transform:translateY(6px);}
+  body.focus .bottom-dock,body.focus .top-actions,body.focus .toolbar{opacity:0;pointer-events:none;transform:translateY(6px);}
   body.focus .focus-exit{display:flex;}
   body.focus #penCursor{opacity:.55;}
-  .pages-pill,.top-actions,.toolbar{transition:opacity .2s ease,transform .2s ease;}
+  .bottom-dock,.top-actions,.toolbar{transition:opacity .2s ease,transform .2s ease;}
 
   .mini.max{left:2.5vw!important;top:2.5vh!important;right:auto!important;bottom:auto!important;width:95vw!important;height:95vh!important;border-radius:16px;}
   .mini.max .mini-size{display:none;}
@@ -398,7 +420,7 @@
   @media (pointer:coarse){
     .tbtn{width:50px;height:50px;}
     .round{width:42px;height:42px;}
-    .pages-pill button{width:34px;height:34px;}
+    .pages-pill button,.zoom-pill button{width:40px;height:40px;}
     .sw{width:38px;height:38px;}
     .swgrid{grid-template-columns:repeat(6,38px);gap:7px;}
     .mini-head{height:42px;flex-basis:42px;}
@@ -408,15 +430,15 @@
   @media (max-width:760px){
     .top-actions{gap:4px;right:8px;}
     .top-actions .round{width:34px;height:34px;}
-    .pages-pill{left:8px;}
-    .pages-pill .label{min-width:32px;font-size:12px;}
-    .pages-pill button{width:27px;}
+    .bottom-dock{left:8px;bottom:calc(92px + env(safe-area-inset-bottom));max-width:calc(100vw - 16px);gap:6px;}
+    .pages-pill .label{min-width:40px;font-size:12px;}
+    .pages-pill button,.zoom-pill button{width:32px;height:32px;}
   }
 
   @media (max-width:640px){
     .tbtn{width:42px;height:42px;}
     .toolbar{bottom:calc(14px + env(safe-area-inset-bottom));gap:3px;padding:6px;}
-    .pages-pill{top:12px;left:12px;}
+    .bottom-dock{left:8px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:calc(100vw - 16px);}
     .top-actions{top:12px;right:12px;}
     .mini{right:10px;width:min(520px,92vw);height:min(360px,54vh);bottom:calc(84px + env(safe-area-inset-bottom));}
     .importbox{width:min(302px,90vw);}
@@ -493,14 +515,19 @@
   @media (max-width:420px){
     .top-actions{right:8px;gap:4px;}
     .top-actions .round{width:31px;height:31px;}
-    .pages-pill{left:8px;padding:3px;gap:1px;}
-    .pages-pill button{width:25px;height:30px;}
-    .pages-pill .label{min-width:30px;font-size:11.5px;}
+    .bottom-dock{left:8px;bottom:calc(80px + env(safe-area-inset-bottom));max-width:calc(100vw - 16px);gap:5px;}
+    .pages-pill{padding:3px;gap:1px;}
+    .zoom-pill{padding:3px;gap:1px;}
+    .pages-pill button{width:30px;height:34px;}
+    .zoom-pill button{width:30px;height:34px;}
+    .pages-pill .label{min-width:34px;font-size:11.5px;}
+    .zoom-pill .zoom-label{min-width:46px;font-size:11.5px;}
   }
   @media (max-width:340px){
     #helpBtn{display:none;}
     .top-actions .round{width:30px;height:30px;}
-    .pages-pill .label{min-width:28px;}
+    .pages-pill .label{min-width:30px;}
+    .zoom-pill .zoom-label{min-width:42px;}
   }
   @media (max-width:640px){
     .timer-pill{top:62px;height:36px;padding-left:10px;gap:6px;}
@@ -604,15 +631,26 @@
 <canvas id="live"></canvas>
 <div id="penCursor"></div>
 
-<div class="pages-pill">
-  <button id="prevPage" title="上一页 (PageUp)">‹</button>
+<div class="bottom-dock">
+<div class="pages-pill" aria-label="翻页与页面总览">
+  <button id="prevPage" title="上一页 (PageUp)" aria-label="上一页">‹</button>
   <div class="label" id="pageLabel">1 / 1</div>
-  <button id="nextPage" title="下一页 (PageDown)">›</button>
+  <button id="nextPage" title="下一页 (PageDown)" aria-label="下一页">›</button>
   <div class="vline"></div>
-  <button class="page-btn" id="pageBtn" title="页面总览 (P)">
+  <button class="page-btn" id="pageBtn" title="页面总览 (P)" aria-label="页面总览">
     <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.2"/><rect x="13" y="4" width="7" height="7" rx="1.2"/><rect x="4" y="13" width="7" height="7" rx="1.2"/><rect x="13" y="13" width="7" height="7" rx="1.2"/></svg>
   </button>
-  <button id="addPage" title="新建一页">＋</button>
+  <button id="addPage" title="新建一页" aria-label="新建一页">＋</button>
+</div>
+
+<div class="zoom-pill" aria-label="画布缩放">
+  <button id="zoomOut" title="缩小 (-)" aria-label="缩小">−</button>
+  <button class="zoom-label" id="zoomLabel" title="恢复到 100% 并回到原点 (0)">100%</button>
+  <button id="zoomIn" title="放大 (+)" aria-label="放大">＋</button>
+  <button class="zoom-reset" id="zoomReset" title="回到原点 (0)" aria-label="回到原点">
+    <svg viewBox="0 0 24 24"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/><circle cx="12" cy="12" r="2.2"/></svg>
+  </button>
+</div>
 </div>
 
 <div class="top-actions">
@@ -973,12 +1011,87 @@
     graphRaf: 0,
     saveTimer: 0,
     raf: 0,
-    paper: 'white'
+    viewRaf: 0,
+    paper: 'white',
+    touchPts: {},
+    touchIds: [],
+    gesture: null,
+    suppressTouch: false
   };
 
-  function newPage() { return { strokes: [], redo: [], bg: null, bgImg: null, paper: 'white', graph: null }; }
+  function newPage() { return { strokes: [], redo: [], bg: null, bgImg: null, paper: 'white', graph: null, view: { x: 0, y: 0, k: 1 } }; }
 
   var DPR = 1, W = 0, H = 0;
+
+  /* ---------------- 无限画布：视图（每页独立） ---------------- */
+  var ZOOM_MIN = 0.2, ZOOM_MAX = 4;
+
+  function viewOf(page) {
+    if (!page) return { x: 0, y: 0, k: 1 };
+    var v = page.view;
+    if (!v || typeof v !== 'object') {
+      v = { x: 0, y: 0, k: 1 };
+      page.view = v;
+    }
+    v.x = isFinite(v.x) ? v.x : 0;
+    v.y = isFinite(v.y) ? v.y : 0;
+    v.k = isFinite(v.k) && v.k > 0 ? v.k : 1;
+    return v;
+  }
+
+  function clampZoom(k) {
+    return Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, k));
+  }
+
+  function applyView(ctx, v) {
+    ctx.translate(v.x, v.y);
+    ctx.scale(v.k, v.k);
+  }
+
+  function screenToWorld(x, y, v) {
+    return { x: (x - v.x) / v.k, y: (y - v.y) / v.k };
+  }
+
+  function syncZoomUI() {
+    var el = document.getElementById('zoomLabel');
+    if (!el) return;
+    el.textContent = Math.round(viewOf(S.pages[S.page]).k * 100) + '%';
+  }
+
+  function scheduleViewRedraw() {
+    if (S.viewRaf) return;
+    S.viewRaf = requestAnimationFrame(function () {
+      S.viewRaf = 0;
+      redrawAll();
+      syncZoomUI();
+    });
+  }
+
+  function zoomAt(sx, sy, factor) {
+    var page = S.pages[S.page];
+    if (!page) return;
+    var v = viewOf(page);
+    var nk = clampZoom(v.k * factor);
+    if (Math.abs(nk - v.k) < 1e-5) return;
+    var wx = (sx - v.x) / v.k;
+    var wy = (sy - v.y) / v.k;
+    v.k = nk;
+    v.x = sx - wx * nk;
+    v.y = sy - wy * nk;
+    syncZoomUI();
+    scheduleViewRedraw();
+    saveSoon();
+  }
+
+  function resetView() {
+    var page = S.pages[S.page];
+    if (!page) return;
+    page.view = { x: 0, y: 0, k: 1 };
+    syncZoomUI();
+    scheduleViewRedraw();
+    saveSoon();
+    toast('画布已回到原点 · 100%');
+  }
 
   /* ---------------- 画布尺寸 ---------------- */
 
@@ -1264,13 +1377,13 @@
     return c;
   }
 
-  function drawChalkGrain(ctx) {
+  function drawChalkGrain(ctx, cw, ch) {
     var c = getChalkCanvas();
     var pat = ctx.createPattern(c, 'repeat');
     if (!pat) return;
     ctx.save();
     ctx.fillStyle = pat;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, 0, cw || W, ch || H);
     ctx.restore();
   }
 
@@ -1289,49 +1402,76 @@
 
   function isDarkPaper(id) { return !!(PAPERS[id] && PAPERS[id].dark); }
 
-  function drawPaper(ctx, page) {
+  function drawPaperFill(ctx, page, cw, ch) {
     var id = paperOf(page);
     var p = PAPERS[id];
+    var w = cw || W, h = ch || H;
     ctx.save();
     ctx.fillStyle = p.fill;
-    ctx.fillRect(0, 0, W, H);
+    ctx.fillRect(0, 0, w, h);
     if (p.dark) {
-      drawChalkGrain(ctx);
+      drawChalkGrain(ctx, w, h);
       // 黑板边缘一圈很淡的粉笔灰，让深色纸更有层次
       ctx.strokeStyle = 'rgba(255,255,255,.03)';
       ctx.lineWidth = 2;
-      ctx.strokeRect(12, 12, W - 24, H - 24);
+      ctx.strokeRect(12, 12, w - 24, h - 24);
     }
-    ctx.strokeStyle = p.line || 'transparent';
-    ctx.lineWidth = 1;
+    ctx.restore();
+  }
+
+  function drawPaperGrid(ctx, page, v) {
+    var id = paperOf(page);
+    var p = PAPERS[id];
+    if (!p.line) return;
+    v = v || viewOf(page);
+    // v.x / v.y 是屏幕偏移，先换算成当前视口覆盖的世界坐标
+    var left = (0 - v.x) / v.k, top = (0 - v.y) / v.k;
+    var right = (W - v.x) / v.k, bottom = (H - v.y) / v.k;
+    ctx.save();
+    ctx.strokeStyle = p.line;
+    ctx.lineWidth = Math.max(0.4, 1 / v.k);
     if (id === 'grid') {
       var step = 32;
+      var x0 = Math.floor(left / step) * step;
+      var y0 = Math.floor(top / step) * step;
       ctx.beginPath();
-      for (var x = step; x < W; x += step) { ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); }
-      for (var y = step; y < H; y += step) { ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); }
+      for (var x = x0; x <= right; x += step) { ctx.moveTo(x, top); ctx.lineTo(x, bottom); }
+      for (var y = y0; y <= bottom; y += step) { ctx.moveTo(left, y); ctx.lineTo(right, y); }
       ctx.stroke();
       ctx.strokeStyle = 'rgba(59,130,246,.16)';
+      var major = step * 5;
+      var mx0 = Math.floor(left / major) * major;
+      var my0 = Math.floor(top / major) * major;
       ctx.beginPath();
-      for (var gx = 0; gx <= W; gx += step * 5) { ctx.moveTo(gx + .5, 0); ctx.lineTo(gx + .5, H); }
-      for (var gy = 0; gy <= H; gy += step * 5) { ctx.moveTo(0, gy + .5); ctx.lineTo(W, gy + .5); }
+      for (var mx = mx0; mx <= right; mx += major) { ctx.moveTo(mx, top); ctx.lineTo(mx, bottom); }
+      for (var my = my0; my <= bottom; my += major) { ctx.moveTo(left, my); ctx.lineTo(right, my); }
       ctx.stroke();
     } else if (id === 'line') {
       var gap = 40;
+      var ly0 = Math.floor(top / gap) * gap;
       ctx.beginPath();
-      for (var ly = gap; ly < H; ly += gap) { ctx.moveTo(0, ly + .5); ctx.lineTo(W, ly + .5); }
+      for (var ly = ly0; ly <= bottom; ly += gap) { ctx.moveTo(left, ly); ctx.lineTo(right, ly); }
       ctx.stroke();
     } else if (id === 'music') {
       var staff = 5, gapM = 12, groupGap = 58;
+      var startBase = 70 + Math.floor((top - 70) / groupGap) * groupGap;
       ctx.beginPath();
-      for (var base = 70; base < H; base += groupGap) {
-        for (var s = 0; s < staff; s++) {
-          var yy = base + s * gapM;
-          ctx.moveTo(48, yy + .5); ctx.lineTo(W - 48, yy + .5);
+      for (var base = startBase; base <= bottom + groupGap; base += groupGap) {
+        for (var si = 0; si < staff; si++) {
+          var yy = base + si * gapM;
+          ctx.moveTo(left, yy);
+          ctx.lineTo(right, yy);
         }
       }
       ctx.stroke();
     }
     ctx.restore();
+  }
+
+  // 兼容旧的绘制入口：纸张底色铺满视口，网格按当前视图绘制
+  function drawPaper(ctx, page) {
+    drawPaperFill(ctx, page, W, H);
+    drawPaperGrid(ctx, page, viewOf(page));
   }
 
   function drawBackground(ctx, page) {
@@ -1733,16 +1873,18 @@
     var page = S.pages[S.page];
     var g = page && page.graph;
     if (!g) return;
+    var k = viewOf(page).k;
     ctx.save();
     ctx.strokeStyle = 'rgba(59,130,246,.92)';
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([7, 5]);
+    ctx.lineWidth = 1.5 / k;
+    ctx.setLineDash([7 / k, 5 / k]);
     ctx.strokeRect(g.x, g.y, g.w, g.h);
     ctx.setLineDash([]);
     ctx.fillStyle = '#ffffff';
     ctx.strokeStyle = 'rgba(59,130,246,.95)';
+    var hs = 12 / k;
     ctx.beginPath();
-    ctx.rect(g.x + g.w - 9, g.y + g.h - 9, 12, 12);
+    ctx.rect(g.x + g.w - hs + 3 / k, g.y + g.h - hs + 3 / k, hs, hs);
     ctx.fill();
     ctx.stroke();
     ctx.restore();
@@ -1750,21 +1892,30 @@
 
   function graphHit(g, x, y) {
     if (!g) return '';
-    var pad = 8;
+    var k = viewOf(S.pages[S.page]).k || 1;
+    var pad = 8 / k;
     if (x < g.x - pad || x > g.x + g.w + pad || y < g.y - pad || y > g.y + g.h + pad) return '';
-    if (x >= g.x + g.w - 26 && y >= g.y + g.h - 26) return 'resize';
+    if (x >= g.x + g.w - 26 / k && y >= g.y + g.h - 26 / k) return 'resize';
     return 'move';
   }
 
   function redrawGraphBg() {
     var page = S.pages[S.page];
     if (!page) return;
+    var v = viewOf(page);
     clearBg();
-    drawPaper(bgctx, page);
+    drawPaperFill(bgctx, page, W, H);
+    bgctx.save();
+    applyView(bgctx, v);
+    drawPaperGrid(bgctx, page, v);
     drawBackground(bgctx, page);
     drawFuncGraph(bgctx, page);
+    bgctx.restore();
     clearLive();
+    lctx.save();
+    applyView(lctx, v);
     drawGraphChrome(lctx);
+    lctx.restore();
     if (typeof mini !== 'undefined' && mini && !mini.hidden) { syncMiniGraphBtn(); miniRedraw(); }
   }
 
@@ -1783,32 +1934,53 @@
   }
 
   function redrawAll() {
+    var page = S.pages[S.page];
+    var v = viewOf(page);
     clearBg();
     clearMain();
-    var page = S.pages[S.page];
+    drawPaperFill(bgctx, page, W, H);
+    bgctx.save();
+    applyView(bgctx, v);
+    drawPaperGrid(bgctx, page, v);
+    drawBackground(bgctx, page);
+    drawFuncGraph(bgctx, page);
+    bgctx.restore();
     if (page) {
-      drawPaper(bgctx, page);
-      drawBackground(bgctx, page);
-      drawFuncGraph(bgctx, page);
+      bctx.save();
+      applyView(bctx, v);
       for (var i = 0; i < page.strokes.length; i++) drawStroke(bctx, page.strokes[i], false);
+      bctx.restore();
     }
     clearLive();
+    lctx.save();
+    applyView(lctx, v);
     drawGraphChrome(lctx);
+    lctx.restore();
     if (typeof mini !== 'undefined' && mini && !mini.hidden) { syncMiniGraphBtn(); miniRedraw(); }
+    syncZoomUI();
   }
 
   function drawLive() {
     clearLive();
+    var page = S.pages[S.page];
+    if (!page) return;
+    var v = viewOf(page);
+    lctx.save();
+    applyView(lctx, v);
     if (S.drawing) {
       if (S.drawing.tool === 'eraser') {
-        // 橡皮直接擦墨迹层，露出下方底图
+        // 橡皮直接擦墨迹层，露出下方底图；都在同一世界坐标下
+        bctx.save();
+        applyView(bctx, v);
         drawStroke(bctx, S.drawing, false);
+        bctx.restore();
       } else {
         drawStroke(lctx, S.drawing, true, performance.now());
       }
     } else {
       drawGraphChrome(lctx);
     }
+    lctx.restore();
   }
 
   function schedule() {
@@ -1878,8 +2050,10 @@
   }
 
   function shapePoint(e) {
+    var v = viewOf(S.pages[S.page]);
+    var wp = screenToWorld(e.clientX, e.clientY, v);
     var x1 = S.drawing.x1, y1 = S.drawing.y1;
-    var x2 = e.clientX, y2 = e.clientY;
+    var x2 = wp.x, y2 = wp.y;
     if (e.shiftKey) {
       var dx = x2 - x1, dy = y2 - y1;
       if (S.drawing.shape === 'line' || S.drawing.shape === 'arrow') {
@@ -1898,25 +2072,117 @@
     return { x: x2, y: y2 };
   }
 
+  /* ---------------- 双指平移 / 缩放 ---------------- */
+
+  function touchList() {
+    var out = [];
+    for (var i = 0; i < S.touchIds.length; i++) {
+      var p = S.touchPts[S.touchIds[i]];
+      if (p) out.push(p);
+    }
+    return out;
+  }
+
+  function cancelStroke() {
+    S.drawing = null;
+    if (S.pid !== null) {
+      try { board.releasePointerCapture(S.pid); } catch (err) {}
+    }
+    S.pid = null;
+    S.eraseSize = 0;
+    clearLive();
+  }
+
+  function startGesture() {
+    var list = touchList();
+    if (list.length < 2 || !S.pages[S.page]) return;
+    var a = list[0], b = list[1];
+    var dx = b.x - a.x, dy = b.y - a.y;
+    var v = viewOf(S.pages[S.page]);
+    var mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    S.gesture = {
+      startDist: Math.max(1, Math.hypot(dx, dy)),
+      startK: v.k,
+      anchorX: (mid.x - v.x) / v.k,
+      anchorY: (mid.y - v.y) / v.k
+    };
+    cancelStroke();
+    S.graphDrag = null;
+    S.gpid = null;
+    document.body.classList.remove('grabbing');
+    S.suppressTouch = true;
+  }
+
+  function moveGesture() {
+    if (!S.gesture || !S.pages[S.page]) return;
+    var list = touchList();
+    if (list.length < 2) return;
+    var a = list[0], b = list[1];
+    var dx = b.x - a.x, dy = b.y - a.y;
+    var dist = Math.max(1, Math.hypot(dx, dy));
+    var mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    var v = viewOf(S.pages[S.page]);
+    var nk = clampZoom(S.gesture.startK * dist / S.gesture.startDist);
+    v.k = nk;
+    v.x = mid.x - S.gesture.anchorX * nk;
+    v.y = mid.y - S.gesture.anchorY * nk;
+    syncZoomUI();
+    scheduleViewRedraw();
+  }
+
+  function endGesture() {
+    S.gesture = null;
+    if (!S.touchIds.length) S.suppressTouch = false;
+    saveSoon();
+  }
+
+  function removeTouch(id) {
+    delete S.touchPts[id];
+    var i = S.touchIds.indexOf(id);
+    if (i >= 0) S.touchIds.splice(i, 1);
+  }
+
+  function trackTouch(e) {
+    if (!S.touchPts[e.pointerId]) S.touchIds.push(e.pointerId);
+    S.touchPts[e.pointerId] = { x: e.clientX, y: e.clientY };
+  }
+
   function onDown(e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+    // 触屏：先记录触点，第二根手指落下就进入双指平移 / 缩放，不落笔
+    if (e.pointerType === 'touch') {
+      if (isPalm(e)) return;
+      trackTouch(e);
+      if (S.touchIds.length >= 2) {
+        if (!S.gesture) startGesture();
+        S.suppressTouch = true;
+        e.preventDefault();
+        return;
+      }
+      if (S.gesture || S.suppressTouch) return;
+    }
+
     if (S.pid !== null) return;
 
-    if (isPalm(e)) return;
     if (e.pointerType === 'pen') {
       S.penSeen = true;
       S.penAt = performance.now();
     }
 
+    var page = S.pages[S.page];
+    var v = viewOf(page);
+    var wp = screenToWorld(e.clientX, e.clientY, v);
+
     if (S.tool === 'func') {
       if (S.graphDrag) return;
-      var fg = S.pages[S.page] && S.pages[S.page].graph;
-      var fmode = fg ? graphHit(fg, e.clientX, e.clientY) : '';
+      var fg = page && page.graph;
+      var fmode = fg ? graphHit(fg, wp.x, wp.y) : '';
       if (fmode) {
         S.gpid = e.pointerId;
         S.graphDrag = {
           mode: fmode, pid: e.pointerId,
-          x0: e.clientX, y0: e.clientY,
+          x0: wp.x, y0: wp.y,
           gx: fg.x, gy: fg.y, gw: fg.w, gh: fg.h
         };
         try { board.setPointerCapture(e.pointerId); } catch (err) {}
@@ -1932,7 +2198,7 @@
     if (S.tool === 'shape') {
       S.drawing = {
         tool: 'shape', shape: S.shapeKind, color: S.color, baseWidth: S.width,
-        x1: e.clientX, y1: e.clientY, x2: e.clientX, y2: e.clientY, points: []
+        x1: wp.x, y1: wp.y, x2: wp.x, y2: wp.y, points: []
       };
       e.preventDefault();
       schedule();
@@ -1941,7 +2207,7 @@
 
     S.pressure = (e.pressure && e.pressure > 0) ? e.pressure : 0.5;
     if (S.tool === 'eraser') S.eraseSize = 0;
-    var p = makePoint(e.clientX, e.clientY, e.pressure, e.pointerType, e.timeStamp);
+    var p = makePoint(wp.x, wp.y, e.pressure, e.pointerType, e.timeStamp);
     S.drawing = {
       tool: S.tool,
       color: S.color,
@@ -1955,19 +2221,35 @@
   }
 
   function onMove(e) {
+    if (e.pointerType === 'touch' && S.touchPts[e.pointerId]) {
+      S.touchPts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      if (S.gesture) {
+        moveGesture();
+        e.preventDefault();
+        return;
+      }
+      if (S.suppressTouch) {
+        e.preventDefault();
+        return;
+      }
+    }
+
     if (S.graphDrag) {
       if (e.pointerId !== S.graphDrag.pid) return;
       var gd = S.graphDrag;
       var gpage = S.pages[S.page];
       var gg = gpage && gpage.graph;
       if (!gg) { S.graphDrag = null; return; }
-      var dx = e.clientX - gd.x0, dy = e.clientY - gd.y0;
+      var gv = viewOf(gpage);
+      var gwp = screenToWorld(e.clientX, e.clientY, gv);
+      var dx = gwp.x - gd.x0, dy = gwp.y - gd.y0;
+      var viewW = W / gv.k, viewH = H / gv.k;
       if (gd.mode === 'move') {
-        gg.x = Math.max(-gg.w + 80, Math.min(W - 80, gd.gx + dx));
-        gg.y = Math.max(-gg.h + 80, Math.min(H - 80, gd.gy + dy));
+        gg.x = Math.max(gv.x - gg.w + 80, Math.min(gv.x + viewW - 80, gd.gx + dx));
+        gg.y = Math.max(gv.y - gg.h + 80, Math.min(gv.y + viewH - 80, gd.gy + dy));
       } else {
-        gg.w = Math.max(260, Math.min(W - gg.x - 10, gd.gw + dx));
-        gg.h = Math.max(180, Math.min(H - gg.y - 10, gd.gh + dy));
+        gg.w = Math.max(260, Math.min(gv.x + viewW - gg.x - 10, gd.gw + dx));
+        gg.h = Math.max(180, Math.min(gv.y + viewH - gg.y - 10, gd.gh + dy));
       }
       if (!S.graphRaf) {
         S.graphRaf = requestAnimationFrame(function () {
@@ -1995,14 +2277,16 @@
 
     var events = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
     var added = false;
+    var view = viewOf(S.pages[S.page]);
     for (var i = 0; i < events.length; i++) {
       var ev = events[i];
+      var wp = screenToWorld(ev.clientX, ev.clientY, view);
       var pts = S.drawing.points;
       var last = pts[pts.length - 1];
-      var dx = ev.clientX - last.x;
-      var dy = ev.clientY - last.y;
+      var dx = wp.x - last.x;
+      var dy = wp.y - last.y;
       if (dx * dx + dy * dy < 0.5) continue;
-      pts.push(makePoint(ev.clientX, ev.clientY, ev.pressure, e.pointerType, ev.timeStamp));
+      pts.push(makePoint(wp.x, wp.y, ev.pressure, e.pointerType, ev.timeStamp));
       added = true;
     }
     if (added) schedule();
@@ -2038,7 +2322,11 @@
       var page = S.pages[S.page];
       page.strokes.push(d);
       page.redo.length = 0;
+      var v = viewOf(page);
+      bctx.save();
+      applyView(bctx, v);
       drawStroke(bctx, d, false);
+      bctx.restore();
       syncUI();
       saveSoon();
     }
@@ -2047,6 +2335,20 @@
   }
 
   function onUp(e) {
+    if (e.pointerType === 'touch') {
+      var hadGesture = !!S.gesture;
+      removeTouch(e.pointerId);
+      if (hadGesture) {
+        if (S.touchIds.length < 2) endGesture();
+        e.preventDefault();
+        return;
+      }
+      if (S.suppressTouch) {
+        if (!S.touchIds.length) S.suppressTouch = false;
+        e.preventDefault();
+        return;
+      }
+    }
     if (S.graphDrag && e.pointerId === S.graphDrag.pid) {
       S.graphDrag = null;
       S.gpid = null;
@@ -2065,6 +2367,25 @@
   board.addEventListener('pointerup', onUp);
   board.addEventListener('pointercancel', onUp);
   board.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  // 滚轮：Ctrl / ⌘ + 滚轮缩放；普通滚轮平移画布（触控板双指滚动也走这里）
+  board.addEventListener('wheel', function (e) {
+    if (!S.pages[S.page]) return;
+    e.preventDefault();
+    if (e.ctrlKey || e.metaKey) {
+      zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015));
+      return;
+    }
+    var v = viewOf(S.pages[S.page]);
+    var dx = e.shiftKey ? e.deltaY : e.deltaX;
+    var dy = e.shiftKey ? 0 : e.deltaY;
+    v.x -= dx;
+    v.y -= dy;
+    syncZoomUI();
+    scheduleViewRedraw();
+    saveSoon();
+  }, { passive: false });
+
 
   // Windows 10 / Edge 的手写笔会以 pointerrawupdate 提供更低延迟的原始点；
   // 不支持该事件的浏览器会自动忽略。
@@ -2090,7 +2411,11 @@
     if (!page.redo.length) return;
     var s = page.redo.pop();
     page.strokes.push(s);
+    var v = viewOf(page);
+    bctx.save();
+    applyView(bctx, v);
     drawStroke(bctx, s, false);
+    bctx.restore();
     syncUI();
     saveSoon();
   }
@@ -2142,24 +2467,32 @@
   function exportPNG() {
     var page = S.pages[S.page];
     if (!page.strokes.length && !page.bg && !page.graph && paperOf(page) === 'white') { toast('当前页还是空白'); return; }
+    var v = viewOf(page);
 
-    // 墨迹层（透明背景，橡皮擦出透明孔）
+    // 墨迹层（透明背景，橡皮擦出透明孔），导出当前视口
     var ink = document.createElement('canvas');
     ink.width = board.width;
     ink.height = board.height;
     var ictx = ink.getContext('2d');
     ictx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ictx.save();
+    applyView(ictx, v);
     for (var i = 0; i < page.strokes.length; i++) drawStroke(ictx, page.strokes[i], false);
+    ictx.restore();
 
-    // 合成：纸张 → 底图 → 墨迹层
+    // 合成：纸张 → 网格 / 底图 / 函数图像 → 墨迹层
     var out = document.createElement('canvas');
     out.width = ink.width;
     out.height = ink.height;
     var octx = out.getContext('2d');
     octx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    drawPaper(octx, page);
+    drawPaperFill(octx, page, W, H);
+    octx.save();
+    applyView(octx, v);
+    drawPaperGrid(octx, page, v);
     drawBackground(octx, page);
     drawFuncGraph(octx, page);
+    octx.restore();
     octx.setTransform(1, 0, 0, 1, 0, 0);
     octx.drawImage(ink, 0, 0);
 
@@ -2177,7 +2510,7 @@
     document.body.appendChild(a);
     a.click();
     a.remove();
-    toast('已导出第 ' + (S.page + 1) + ' 页');
+    toast('已导出第 ' + (S.page + 1) + ' 页当前视口');
   }
 
   /* ---------------- v1.7：文件导入（图片 / PDF / Word / 文本） ---------------- */
@@ -3252,7 +3585,11 @@
     x.fillRect(0, 0, tw, th);
     x.save();
     x.scale(tw / W, th / H);
-    drawPaper(x, p);
+    drawPaperFill(x, p, W, H);
+    var pv = viewOf(p);
+    x.translate(pv.x, pv.y);
+    x.scale(pv.k, pv.k);
+    drawPaperGrid(x, p, pv);
     drawBackground(x, p);
     drawFuncGraph(x, p);
     for (var i = 0; i < p.strokes.length; i++) drawStroke(x, p.strokes[i], false);
@@ -3282,7 +3619,8 @@
       } : null,
       bg: p.bg ? { src: p.bg.src, x: p.bg.x, y: p.bg.y, w: p.bg.w, h: p.bg.h, name: p.bg.name, type: p.bg.type } : null,
       bgImg: null,
-      paper: p.paper || 'white'
+      paper: p.paper || 'white',
+      view: p.view ? { x: p.view.x || 0, y: p.view.y || 0, k: p.view.k || 1 } : { x: 0, y: 0, k: 1 }
     };
     if (np.bg) attachBg(np, np.bg);
     return np;
@@ -3722,11 +4060,12 @@
 
   function serialize() {
     return {
-      v: 2,
+      v: 3,
       page: S.page,
       pages: S.pages.map(function (p) {
         return {
           paper: p.paper || 'white',
+          view: (function (pv) { return { x: Math.round(pv.x), y: Math.round(pv.y), k: Math.round(pv.k * 1000) / 1000 }; })(viewOf(p)),
           s: p.strokes.map(function (st) {
             if (st.tool === 'shape' || st.shape) {
               return {
@@ -3827,7 +4166,12 @@
           type: p.g.t || 'image'
         } : null,
         bgImg: null,
-        paper: p.paper || 'white'
+        paper: p.paper || 'white',
+        view: p.view ? {
+          x: isFinite(p.view.x) ? p.view.x : 0,
+          y: isFinite(p.view.y) ? p.view.y : 0,
+          k: clampZoom(isFinite(p.view.k) ? p.view.k : 1)
+        } : { x: 0, y: 0, k: 1 }
       };
       return pg;
     });
@@ -3863,6 +4207,7 @@
     elPageLabel.textContent = (S.page + 1) + ' / ' + S.pages.length;
     elPrev.disabled = S.page <= 0;
     elNext.disabled = S.page >= S.pages.length - 1;
+    syncZoomUI();
 
     var page = S.pages[S.page];
     elUndo.disabled = !page.strokes.length;
@@ -4811,11 +5156,15 @@
     rollDice();
   });
 
-  /* ---------------- 顶部按钮 ---------------- */
+  /* ---------------- 底部翻页 / 缩放 / 顶部按钮 ---------------- */
 
   document.getElementById('prevPage').addEventListener('click', function () { gotoPage(S.page - 1); });
   document.getElementById('nextPage').addEventListener('click', function () { gotoPage(S.page + 1); });
   document.getElementById('addPage').addEventListener('click', addPage);
+  document.getElementById('zoomOut').addEventListener('click', function () { zoomAt(W / 2, H / 2, 1 / 1.2); });
+  document.getElementById('zoomIn').addEventListener('click', function () { zoomAt(W / 2, H / 2, 1.2); });
+  document.getElementById('zoomLabel').addEventListener('click', resetView);
+  document.getElementById('zoomReset').addEventListener('click', resetView);
   document.getElementById('undoBtn').addEventListener('click', undo);
   document.getElementById('redoBtn').addEventListener('click', redo);
   document.getElementById('exportBtn').addEventListener('click', exportPNG);
@@ -4924,6 +5273,7 @@
       ['调粗 / 调细', '<kbd>[</kbd> / <kbd>]</kbd>'],
       ['上一页 / 下一页', '<kbd>PageUp</kbd> / <kbd>PageDown</kbd>'],
       ['页面总览', '<kbd>P</kbd>'],
+      ['无限画布', '双指拖动 / 捏合；<kbd>Ctrl</kbd>+滚轮缩放；<kbd>0</kbd> 复位'],
       ['专注模式', '<kbd>H</kbd>'],
       ['导出当前页', '<kbd>Ctrl</kbd>+<kbd>S</kbd>'],
       ['全屏', '<kbd>F</kbd>'],
@@ -4937,11 +5287,12 @@
     closePops();
     showDialog({
       title: 'ClassBoard 课堂白板',
-      sub: 'v1.9 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：新增屏幕批注，退出白板后按 Ctrl+Alt+A 仍可在 PPT、网页和桌面上圈画；保留 v1.8 的精简工具栏与 1–5 快捷键、v1.7 的 Word / 文本 / 多图导入与压感笔开关，以及函数图像、板中板带图、骰子、计时器和页面总览。',
+      sub: 'v2.0 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：新增无限画布，双指拖动平移、捏合缩放，翻页与缩放控件移到底部；保留 v1.9 的屏幕批注、v1.8 的精简工具栏与 1–5 快捷键、v1.7 的导入与压感开关，以及函数图像、板中板带图、骰子、计时器和页面总览。',
       rows: helpRows() +
         '<div class="row"><span>图形</span><span>选图形后拖动画出，按住 <kbd>Shift</kbd> 画正</span></div>' +
         '<div class="row"><span>函数图像</span><span><kbd>5</kbd> 打开面板；输入 2x+1、x^2、sin(x) 等，最多三条；拖动移动、右下角缩放</span></div>' +
-        '<div class="row"><span>页面总览</span><span>左上角四格按钮；可复制、删除、跳转</span></div>' +
+        '<div class="row"><span>页面总览</span><span>左下角四格按钮；可复制、删除、跳转</span></div>' +
+        '<div class="row"><span>无限画布</span><span>双指拖动平移、捏合缩放；<kbd>Ctrl</kbd>+滚轮缩放，左下角显示比例，点比例或 <kbd>0</kbd> 回到原点</span></div>' +
         '<div class="row"><span>纸张 / 背景</span><span>右上角图层按钮：白板 / 米黄 / 墨黑 / 墨绿 / 深灰 / 方格 / 横线 / 五线谱</span></div>' +
         '<div class="row"><span>颜色深浅</span><span>调色板底部滑块或「深墨 / 稍深 / 标准 / 稍浅 / 淡」档位</span></div>' +
         '<div class="row"><span>课堂骰子</span><span>底部骰子按钮或 <kbd>D</kbd>；可选 1–3 颗，空格掷骰</span></div>' +
@@ -5056,6 +5407,9 @@
       return;
     }
     if (k === '?') { showHelp(); return; }
+    if (k === '+' || k === '=') { zoomAt(W / 2, H / 2, 1.2); return; }
+    if (k === '-') { zoomAt(W / 2, H / 2, 1 / 1.2); return; }
+    if (k === '0') { resetView(); return; }
     if (k === 'PageUp') { gotoPage(S.page - 1); return; }
     if (k === 'PageDown') { gotoPage(S.page + 1); return; }
   });
