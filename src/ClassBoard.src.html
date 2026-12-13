@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#ffffff" />
-<title>ClassBoard v2.2 · 课堂白板</title>
+<title>ClassBoard v2.3 · 课堂白板</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232c6bed'/%3E%3Cpath d='M9 22l2-6 8-8 4 4-8 8-6 2z' fill='white'/%3E%3C/svg%3E">
 <style>
   :root{
@@ -66,15 +66,13 @@
   }
 
   /* ---------- 顶部：页码 & 操作 ---------- */
-  .bottom-dock{
-    position:fixed;left:18px;bottom:calc(100px + env(safe-area-inset-bottom));z-index:25;
-    display:flex;align-items:flex-end;gap:8px;
-  }
-
-  /* 翻页、页面总览、新建页固定在右下角；缩放单独留在左下角，互不挤占 */
+  /* 翻页、页面总览、新建页固定在右下角；v2.3 起贴到最右下角，不再保留缩放条 */
   .page-dock{
-    position:fixed;right:18px;bottom:calc(100px + env(safe-area-inset-bottom));z-index:25;
-    display:flex;align-items:flex-end;justify-content:flex-end;max-width:calc(100vw - 36px);
+    position:fixed;right:10px;bottom:calc(100px + env(safe-area-inset-bottom));z-index:25;
+    display:flex;align-items:flex-end;justify-content:flex-end;max-width:calc(100vw - 20px);
+  }
+  @media (min-width:1361px){
+    .page-dock{bottom:calc(22px + env(safe-area-inset-bottom));}
   }
   .pages-pill{
     position:static;z-index:25;max-width:100%;
@@ -90,22 +88,13 @@
   .pages-pill button:disabled{opacity:.3;cursor:default;background:transparent;}
   .pages-pill .label{font-size:13px;color:#4b5563;min-width:48px;text-align:center;font-variant-numeric:tabular-nums;}
   .pages-pill .vline{width:1px;height:20px;background:#e9ebf0;margin:0 2px;}
-
-  /* 无限画布缩放 / 复位，留在左下角 */
-  .zoom-pill{
-    position:static;z-index:25;
-    display:flex;align-items:center;gap:2px;padding:5px;
-    background:var(--bar);border:1px solid rgba(15,23,42,.06);border-radius:13px;
-    box-shadow:0 6px 18px rgba(15,23,42,.08);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  @media (pointer:coarse) and (min-width:1361px){
+    .page-dock{right:8px;}
+    .page-dock .pages-pill{padding:4px;gap:1px;}
+    .page-dock .pages-pill button{width:32px;height:36px;}
+    .page-dock .pages-pill .label{min-width:42px;font-size:12px;}
+    .page-dock .pages-pill .vline{margin:0 1px;}
   }
-  .zoom-pill button{
-    width:36px;height:36px;border:0;border-radius:9px;background:transparent;color:#4b5563;
-    font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;
-    font-family:inherit;
-  }
-  .zoom-pill button:hover{background:#f2f4f8;}
-  .zoom-pill .zoom-label{min-width:58px;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;}
-  .zoom-pill .zoom-reset{font-size:15px;}
 
   /* 圈选：选中后的浮动操作条 */
   .selbar{
@@ -395,7 +384,6 @@
   /* ---------- v1.2：纸张、图形、页面总览、专注模式 ---------- */
   .toolbar{max-width:96vw;}
   .pages-pill .page-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
-  .zoom-pill svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
   .top-actions{gap:7px;}
   .round.accent{color:var(--accent);}
   .round.on{background:var(--accent-soft);color:var(--accent);}
@@ -455,10 +443,10 @@
     opacity:.34;transition:opacity .18s,background .18s;backdrop-filter:blur(10px);
   }
   .focus-exit:hover{opacity:1;background:#fff;}
-  body.focus .bottom-dock,body.focus .page-dock,body.focus .selbar,body.focus .top-actions,body.focus .toolbar{opacity:0;pointer-events:none;transform:translateY(6px);}
+  body.focus .page-dock,body.focus .selbar,body.focus .top-actions,body.focus .toolbar{opacity:0;pointer-events:none;transform:translateY(6px);}
   body.focus .focus-exit{display:flex;}
   body.focus #penCursor{opacity:.55;}
-  .bottom-dock,.page-dock,.selbar,.top-actions,.toolbar{transition:opacity .2s ease,transform .2s ease;}
+  .page-dock,.selbar,.top-actions,.toolbar{transition:opacity .2s ease,transform .2s ease;}
 
   .mini.max{left:2.5vw!important;top:2.5vh!important;right:auto!important;bottom:auto!important;width:95vw!important;height:95vh!important;border-radius:16px;}
   .mini.max .mini-size{display:none;}
@@ -467,7 +455,6 @@
   @media (pointer:coarse){
     .tbtn{width:50px;height:50px;}
     .round{width:42px;height:42px;}
-    .pages-pill button,.zoom-pill button{width:40px;height:40px;}
     .sw{width:38px;height:38px;}
     .swgrid{grid-template-columns:repeat(6,38px);gap:7px;}
     .mini-head{height:42px;flex-basis:42px;}
@@ -477,16 +464,14 @@
   @media (max-width:760px){
     .top-actions{gap:4px;right:8px;}
     .top-actions .round{width:34px;height:34px;}
-    .bottom-dock{left:8px;bottom:calc(92px + env(safe-area-inset-bottom));gap:6px;}
     .page-dock{right:8px;bottom:calc(92px + env(safe-area-inset-bottom));max-width:calc(100vw - 16px);}
     .pages-pill .label{min-width:40px;font-size:12px;}
-    .pages-pill button,.zoom-pill button{width:32px;height:32px;}
+    .pages-pill button{width:32px;height:32px;}
   }
 
   @media (max-width:640px){
     .tbtn{width:42px;height:42px;}
     .toolbar{bottom:calc(14px + env(safe-area-inset-bottom));gap:3px;padding:6px;}
-    .bottom-dock{left:8px;bottom:calc(84px + env(safe-area-inset-bottom));}
     .page-dock{right:10px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:calc(100vw - 20px);}
     .top-actions{top:12px;right:12px;}
     .mini{right:10px;width:min(520px,92vw);height:min(360px,54vh);bottom:calc(176px + env(safe-area-inset-bottom));}
@@ -565,20 +550,15 @@
     #toast{bottom:calc(174px + env(safe-area-inset-bottom));}
     .top-actions{right:8px;gap:4px;}
     .top-actions .round{width:31px;height:31px;}
-    .bottom-dock{left:8px;bottom:calc(124px + env(safe-area-inset-bottom));gap:5px;}
     .page-dock{right:8px;bottom:calc(80px + env(safe-area-inset-bottom));max-width:calc(100vw - 16px);}
     .pages-pill{padding:3px;gap:1px;}
-    .zoom-pill{padding:3px;gap:1px;}
     .pages-pill button{width:30px;height:34px;}
-    .zoom-pill button{width:30px;height:34px;}
     .pages-pill .label{min-width:34px;font-size:11.5px;}
-    .zoom-pill .zoom-label{min-width:46px;font-size:11.5px;}
   }
   @media (max-width:340px){
     #helpBtn{display:none;}
     .top-actions .round{width:30px;height:30px;}
     .pages-pill .label{min-width:30px;}
-    .zoom-pill .zoom-label{min-width:42px;}
   }
   @media (max-width:640px){
     .timer-pill{top:62px;height:36px;padding-left:10px;gap:6px;}
@@ -692,17 +672,6 @@
     <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.2"/><rect x="13" y="4" width="7" height="7" rx="1.2"/><rect x="4" y="13" width="7" height="7" rx="1.2"/><rect x="13" y="13" width="7" height="7" rx="1.2"/></svg>
   </button>
   <button id="addPage" title="新建一页" aria-label="新建一页">＋</button>
-</div>
-</div>
-
-<div class="bottom-dock">
-<div class="zoom-pill" aria-label="画布缩放">
-  <button id="zoomOut" title="缩小 (-)" aria-label="缩小">−</button>
-  <button class="zoom-label" id="zoomLabel" title="恢复到 100% 并回到原点 (0)">100%</button>
-  <button id="zoomIn" title="放大 (+)" aria-label="放大">＋</button>
-  <button class="zoom-reset" id="zoomReset" title="回到原点 (0)" aria-label="回到原点">
-    <svg viewBox="0 0 24 24"><path d="M4 9V4h5"/><path d="M20 9V4h-5"/><path d="M4 15v5h5"/><path d="M20 15v5h-5"/><circle cx="12" cy="12" r="2.2"/></svg>
-  </button>
 </div>
 </div>
 
@@ -5828,15 +5797,11 @@
 
   timerPill.addEventListener('click', function (e) { e.stopPropagation(); });
 
-  /* ---------------- 底部翻页 / 缩放 / 顶部按钮 ---------------- */
+  /* ---------------- 右下角翻页 / 顶部按钮 ---------------- */
 
   document.getElementById('prevPage').addEventListener('click', function () { gotoPage(S.page - 1); });
   document.getElementById('nextPage').addEventListener('click', function () { gotoPage(S.page + 1); });
   document.getElementById('addPage').addEventListener('click', addPage);
-  document.getElementById('zoomOut').addEventListener('click', function () { zoomAt(W / 2, H / 2, 1 / 1.2); });
-  document.getElementById('zoomIn').addEventListener('click', function () { zoomAt(W / 2, H / 2, 1.2); });
-  document.getElementById('zoomLabel').addEventListener('click', resetView);
-  document.getElementById('zoomReset').addEventListener('click', resetView);
   document.getElementById('undoBtn').addEventListener('click', undo);
   document.getElementById('redoBtn').addEventListener('click', redo);
   document.getElementById('exportBtn').addEventListener('click', exportPNG);
@@ -5960,12 +5925,12 @@
     closePops();
     showDialog({
       title: 'ClassBoard 课堂白板',
-      sub: 'v2.2 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：圈选判定与整页渲染优化，拖动只预览选中内容，笔迹按视口裁剪；修复遗留触点导致单指误判双指的问题。保留无限画布、双指平移缩放、右下角翻页、屏幕批注、函数图像、板中板带图、压感开关与多类型文件导入。',
+      sub: 'v2.3 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：移除左下角缩放按钮，翻页控件贴到最右下角；保留双指平移缩放、圈选判定与整页渲染优化、无限画布、屏幕批注、函数图像、板中板带图、压感开关与多类型文件导入。',
       rows: helpRows() +
         '<div class="row"><span>图形</span><span>选图形后拖动画出，按住 <kbd>Shift</kbd> 画正</span></div>' +
         '<div class="row"><span>函数图像</span><span><kbd>5</kbd> 打开面板；输入 2x+1、x^2、sin(x) 等，最多三条；拖动移动、右下角缩放</span></div>' +
         '<div class="row"><span>页面总览</span><span>右下角四格按钮；可复制、删除、跳转</span></div>' +
-        '<div class="row"><span>无限画布</span><span>双指拖动平移、捏合缩放；<kbd>Ctrl</kbd>+滚轮缩放，左下角显示比例，点比例或 <kbd>0</kbd> 回到原点</span></div>' +
+        '<div class="row"><span>无限画布</span><span>双指拖动平移、捏合缩放；<kbd>Ctrl</kbd>+滚轮缩放，按 <kbd>0</kbd> 回到原点</span></div>' +
         '<div class="row"><span>纸张 / 背景</span><span>右上角图层按钮：白板 / 米黄 / 墨黑 / 墨绿 / 深灰 / 方格 / 横线 / 五线谱</span></div>' +
         '<div class="row"><span>颜色深浅</span><span>调色板底部滑块或「深墨 / 稍深 / 标准 / 稍浅 / 淡」档位</span></div>' +
         '<div class="row"><span>圈选</span><span><kbd>6</kbd> 后在画面上圈一圈；改色、拖角缩放、顶部圆点旋转，选中后内部可拖动</span></div>' +
