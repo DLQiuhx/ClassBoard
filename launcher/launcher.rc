@@ -12,11 +12,11 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "ClassBoard"
       VALUE "FileDescription", "ClassBoard Classroom Whiteboard"
-      VALUE "FileVersion", "2.3.0.0"
+      VALUE "FileVersion", "2.4.0.0"
       VALUE "InternalName", "ClassBoard"
       VALUE "OriginalFilename", "ClassBoard.exe"
       VALUE "ProductName", "ClassBoard"
-      VALUE "ProductVersion", "2.3.0.0"
+      VALUE "ProductVersion", "2.4.0.0"
     END
   END
   BLOCK "VarFileInfo"
