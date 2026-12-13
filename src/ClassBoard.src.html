@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#ffffff" />
-<title>ClassBoard v2.1 · 课堂白板</title>
+<title>ClassBoard v2.2 · 课堂白板</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232c6bed'/%3E%3Cpath d='M9 22l2-6 8-8 4 4-8 8-6 2z' fill='white'/%3E%3C/svg%3E">
 <style>
   :root{
@@ -1155,7 +1155,7 @@
   /* ---------------- 画布尺寸 ---------------- */
 
   function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, 2.5);
+    DPR = Math.min(window.devicePixelRatio || 1, 2.0);
     W = Math.max(1, window.innerWidth);
     H = Math.max(1, window.innerHeight);
     [bgCanvas, board, live].forEach(function (c) {
@@ -1290,30 +1290,54 @@
     ctx.lineCap = 'round';
 
     if (isEraser) {
-      // 橡皮按笔尖形状逐点盖章：圆形或 38:56 黑板擦；笔速越快直径越大
+      // 圆形橡皮用连续圆头线，避免逐点盖造成大量 draw call；黑板擦保留矩形盖章
+      var eraseShape = s.eraserShape || 'circle';
       if (preview) {
         ctx.globalCompositeOperation = 'source-over';
         ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#ffffff';
       } else {
         ctx.globalCompositeOperation = 'destination-out';
         ctx.fillStyle = '#000000';
+        ctx.strokeStyle = '#000000';
       }
       ctx.globalAlpha = 1;
-      for (var e = 0; e < pts.length; e++) {
-        var pe = pts[e];
-        var ew = Math.max(6, pointWidth(s, pe));
-        if (e > 0) {
-          var pv = pts[e - 1];
-          var dxe = pe.x - pv.x, dye = pe.y - pv.y;
-          var dist = Math.sqrt(dxe * dxe + dye * dye);
-          var step = Math.max(2, ew * 0.3);
-          var nStamp = Math.floor(dist / step);
-          for (var k = 1; k <= nStamp; k++) {
-            var tt = k / (nStamp + 1);
-            stampEraser(ctx, pv.x + dxe * tt, pv.y + dye * tt, ew, s.eraserShape || 'circle');
+      if (eraseShape === 'circle') {
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (var e = 0; e < pts.length; e++) {
+          var pe = pts[e];
+          var ew = Math.max(6, pointWidth(s, pe));
+          if (e === 0) {
+            ctx.beginPath();
+            ctx.arc(pe.x, pe.y, ew / 2, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            var pv = pts[e - 1];
+            ctx.lineWidth = ew;
+            ctx.beginPath();
+            ctx.moveTo(pv.x, pv.y);
+            ctx.lineTo(pe.x, pe.y);
+            ctx.stroke();
           }
         }
-        stampEraser(ctx, pe.x, pe.y, ew, s.eraserShape || 'circle');
+      } else {
+        for (var e2 = 0; e2 < pts.length; e2++) {
+          var pe2 = pts[e2];
+          var ew2 = Math.max(6, pointWidth(s, pe2));
+          if (e2 > 0) {
+            var pv2 = pts[e2 - 1];
+            var dxe = pe2.x - pv2.x, dye = pe2.y - pv2.y;
+            var dist2 = Math.sqrt(dxe * dxe + dye * dye);
+            var step2 = Math.max(3, ew2 * 0.5);
+            var nStamp = Math.floor(dist2 / step2);
+            for (var k = 1; k <= nStamp; k++) {
+              var tt = k / (nStamp + 1);
+              stampEraser(ctx, pv2.x + dxe * tt, pv2.y + dye * tt, ew2, eraseShape);
+            }
+          }
+          stampEraser(ctx, pe2.x, pe2.y, ew2, eraseShape);
+        }
       }
       ctx.restore();
       return;
@@ -1430,24 +1454,48 @@
   }
 
   function strokeBounds(s) {
-    var pad = Math.max(0.8, (Number(s.baseWidth) || 1) / 2);
-    var xs = [], ys = [], i;
+    if (!s) return null;
+    if (s._b) return s._b;
     if (isShapeStroke(s)) {
-      if (s.shape === 'line' || s.shape === 'arrow') {
-        xs = [s.x1, s.x2]; ys = [s.y1, s.y2];
-      } else {
-        var pts = rotatedRectPoints((s.x1 + s.x2) / 2, (s.y1 + s.y2) / 2,
-          Math.abs(s.x2 - s.x1), Math.abs(s.y2 - s.y1), s.angle || 0);
-        for (i = 0; i < pts.length; i++) { xs.push(pts[i].x); ys.push(pts[i].y); }
+      var pad = (Number(s.baseWidth) || 6) / 2 + 0.8;
+      var pts = rotatedRectPoints(s.x1, s.y1, s.x2, s.y2, s.angle || 0);
+      var x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+      for (var j = 0; j < 4; j++) {
+        if (pts[j].x < x1) x1 = pts[j].x;
+        if (pts[j].x > x2) x2 = pts[j].x;
+        if (pts[j].y < y1) y1 = pts[j].y;
+        if (pts[j].y > y2) y2 = pts[j].y;
       }
-    } else {
-      for (i = 0; i < (s.points || []).length; i++) { xs.push(s.points[i].x); ys.push(s.points[i].y); }
+      s._b = { x1: x1 - pad, y1: y1 - pad, x2: x2 + pad, y2: y2 + pad };
+      return s._b;
     }
-    if (!xs.length) return null;
-    return {
-      x1: Math.min.apply(null, xs) - pad, y1: Math.min.apply(null, ys) - pad,
-      x2: Math.max.apply(null, xs) + pad, y2: Math.max.apply(null, ys) + pad
-    };
+    var p = s.points || [];
+    if (!p.length) return null;
+    var mnx = Infinity, mny = Infinity, mxx = -Infinity, mxy = -Infinity, maxW = 0;
+    for (var i = 0; i < p.length; i++) {
+      var x = p[i].x, y = p[i].y;
+      if (x < mnx) mnx = x;
+      if (x > mxx) mxx = x;
+      if (y < mny) mny = y;
+      if (y > mxy) mxy = y;
+      var w = Number(p[i].w) || Number(s.baseWidth) || 1;
+      if (w > maxW) maxW = w;
+    }
+    var pad2 = Math.max(0.8, maxW / 2 + 0.5);
+    s._b = { x1: mnx - pad2, y1: mny - pad2, x2: mxx + pad2, y2: mxy + pad2 };
+    return s._b;
+  }
+
+  function invalidateStrokeBounds(s) { if (s) s._b = null; }
+
+  function visibleWorldRect(page, screenPad) {
+    var v = viewOf(page);
+    var pad = (screenPad || 36) / v.k;
+    return { x1: -v.x / v.k - pad, y1: -v.y / v.k - pad, x2: (W - v.x) / v.k + pad, y2: (H - v.y) / v.k + pad };
+  }
+
+  function rectsOverlap(a, b) {
+    return !!(a && b && a.x2 >= b.x1 && a.x1 <= b.x2 && a.y2 >= b.y1 && a.y1 <= b.y2);
   }
 
   function selectionBounds(strokes) {
@@ -1487,10 +1535,14 @@
   }
 
   function clearSelection(skipRedraw) {
+    var wasDrag = !!S.selDrag;
     S.selection = null;
     S.selDrag = null;
     syncSelectionUI();
-    if (!skipRedraw) redrawAll();
+    if (!skipRedraw) {
+      if (wasDrag) redrawInkLayer();
+      else redrawSelectionOverlay();
+    }
   }
 
   function makeSelection(strokes) {
@@ -1508,7 +1560,8 @@
 
   function isEraserStroke(s) { return s && s.tool === 'eraser'; }
 
-  function pointInPolygon(x, y, pts) {
+  function pointInPolygon(x, y, pts, pb) {
+    if (pb && (x < pb.x1 || x > pb.x2 || y < pb.y1 || y > pb.y2)) return false;
     var inside = false;
     for (var i = 0, j = pts.length - 1; i < pts.length; j = i++) {
       var xi = pts[i].x, yi = pts[i].y, xj = pts[j].x, yj = pts[j].y;
@@ -1517,31 +1570,112 @@
     return inside;
   }
 
+  function activeSelectionBox(sel) {
+    if (!sel) return null;
+    return (S.selDrag && S.selDrag.started && sel.previewBox) ? sel.previewBox : sel.box;
+  }
+
+  function selectionPreviewBox(sel, angle, sx, sy, dx, dy) {
+    var b = sel && sel.box;
+    if (!b) return null;
+    var c = sel.baseCenter || { x: b.cx, y: b.cy };
+    var pts = [
+      transformPoint(b.x1, b.y1, c, angle, sx, sy, dx, dy),
+      transformPoint(b.x2, b.y1, c, angle, sx, sy, dx, dy),
+      transformPoint(b.x2, b.y2, c, angle, sx, sy, dx, dy),
+      transformPoint(b.x1, b.y2, c, angle, sx, sy, dx, dy)
+    ];
+    var x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+    for (var i = 0; i < 4; i++) {
+      if (pts[i].x < x1) x1 = pts[i].x;
+      if (pts[i].x > x2) x2 = pts[i].x;
+      if (pts[i].y < y1) y1 = pts[i].y;
+      if (pts[i].y > y2) y2 = pts[i].y;
+    }
+    return { x1: x1, y1: y1, x2: x2, y2: y2, w: x2 - x1, h: y2 - y1, cx: (x1 + x2) / 2, cy: (y1 + y2) / 2 };
+  }
+
+  function lassoBounds(points) {
+    var x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+    for (var i = 0; i < points.length; i++) {
+      var p = points[i];
+      if (p.x < x1) x1 = p.x;
+      if (p.x > x2) x2 = p.x;
+      if (p.y < y1) y1 = p.y;
+      if (p.y > y2) y2 = p.y;
+    }
+    return { x1: x1, y1: y1, x2: x2, y2: y2 };
+  }
+
+  function simplifyPolygon(points, maxN) {
+    if (!points || points.length <= maxN) return points;
+    var out = [];
+    var step = points.length / maxN;
+    for (var i = 0; i < points.length; i += step) out.push(points[Math.floor(i)]);
+    var last = points[points.length - 1];
+    if (out[out.length - 1] !== last) out.push(last);
+    return out;
+  }
+
+  function segmentsIntersect(a, b, c, d) {
+    function cross(p, q, r) { return (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x); }
+    var d1 = cross(a, b, c), d2 = cross(a, b, d), d3 = cross(c, d, a), d4 = cross(c, d, b);
+    return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0));
+  }
+
+  function rectPolygonHit(b, points, pb) {
+    if (!rectsOverlap(b, pb)) return false;
+    var corners = [
+      { x: b.x1, y: b.y1 }, { x: b.x2, y: b.y1 },
+      { x: b.x2, y: b.y2 }, { x: b.x1, y: b.y2 }
+    ];
+    for (var i = 0; i < 4; i++) {
+      if (pointInPolygon(corners[i].x, corners[i].y, points, pb)) return true;
+    }
+    for (var j = 0; j < points.length; j++) {
+      var p = points[j];
+      if (p.x >= b.x1 && p.x <= b.x2 && p.y >= b.y1 && p.y <= b.y2) return true;
+    }
+    var edges = [[0, 1], [1, 2], [2, 3], [3, 0]];
+    for (var k = 0; k < points.length; k++) {
+      var p1 = points[k], p2 = points[(k + 1) % points.length];
+      for (var m = 0; m < 4; m++) {
+        if (segmentsIntersect(p1, p2, corners[edges[m][0]], corners[edges[m][1]])) return true;
+      }
+    }
+    return false;
+  }
+
   function lassoSelect(points) {
     var page = S.pages[S.page];
-    if (!page || points.length < 3) { clearSelection(); return; }
+    if (!page || !points || points.length < 3) { clearSelection(); return; }
+    var poly = simplifyPolygon(points, 120);
+    var pb = lassoBounds(poly);
     var picked = [];
     page.strokes.forEach(function (s) {
       if (isEraserStroke(s)) return;
       var b = strokeBounds(s);
-      if (!b) return;
+      if (!b || !rectsOverlap(b, pb)) return;
       var cx = (b.x1 + b.x2) / 2, cy = (b.y1 + b.y2) / 2;
-      var all = pointInPolygon(b.x1, b.y1, points) && pointInPolygon(b.x2, b.y1, points) &&
-                pointInPolygon(b.x2, b.y2, points) && pointInPolygon(b.x1, b.y2, points);
-      var center = pointInPolygon(cx, cy, points);
-      var hit = all || center;
-      if (!hit && !isShapeStroke(s) && s.points && s.points.length) {
+      var all = pointInPolygon(b.x1, b.y1, poly, pb) && pointInPolygon(b.x2, b.y1, poly, pb) &&
+                pointInPolygon(b.x2, b.y2, poly, pb) && pointInPolygon(b.x1, b.y2, poly, pb);
+      var hit = all || pointInPolygon(cx, cy, poly, pb);
+      if (!hit && isShapeStroke(s)) {
+        hit = rectPolygonHit(b, poly, pb);
+      } else if (!hit && s.points && s.points.length) {
         var n = 0;
-        for (var i = 0; i < s.points.length; i++) {
-          if (pointInPolygon(s.points[i].x, s.points[i].y, points)) n++;
+        var step = s.points.length > 160 ? Math.ceil(s.points.length / 160) : 1;
+        for (var i = 0; i < s.points.length; i += step) {
+          if (pointInPolygon(s.points[i].x, s.points[i].y, poly, pb)) n++;
         }
-        hit = n >= Math.max(2, s.points.length * 0.6);
+        var seen = Math.ceil(s.points.length / step);
+        hit = n >= Math.max(1, Math.min(10, Math.ceil(seen * 0.2)));
       }
       if (hit) picked.push(s);
     });
     S.selection = makeSelection(picked);
     syncSelectionUI();
-    redrawAll();
+    redrawSelectionOverlay();
     if (!S.selection) toast('没有圈到内容');
     else toast('已圈选 ' + S.selection.items.length + ' 项，可改色 / 拖角缩放 / 旋转');
   }
@@ -1551,7 +1685,7 @@
   }
 
   function selectionHandles(sel) {
-    var b = sel.box;
+    var b = activeSelectionBox(sel);
     if (!b) return {};
     var p = selectionPad();
     var x1 = b.x1 - p, y1 = b.y1 - p, x2 = b.x2 + p, y2 = b.y2 + p;
@@ -1564,7 +1698,7 @@
   }
 
   function selectionHit(wp) {
-    if (!S.selection || !S.selection.box) return '';
+    if (!S.selection || !activeSelectionBox(S.selection)) return '';
     var h = selectionHandles(S.selection);
     var r = 14 / viewOf(S.pages[S.page]).k;
     var keys = ['nw', 'ne', 'sw', 'se', 'rotate'];
@@ -1614,6 +1748,7 @@
           return { x: q.x, y: q.y, w: Math.max(0.04, (p.w || o.baseWidth || 1) * absS), p: p.p, t: p.t };
         });
       }
+      invalidateStrokeBounds(s);
     });
     sel.box = selectionBounds(sel.items.map(function (it) { return it.s; }));
   }
@@ -1648,11 +1783,13 @@
     for (var i = 0; i < sel.items.length; i++) sel.items[i].orig = cloneStrokeData(sel.items[i].s);
     var h = selectionHandles(sel);
     sel.baseCenter = { x: sel.box.cx, y: sel.box.cy };
+    sel.previewBox = null;
     S.selDrag = {
-      mode: mode, pid: e.pointerId, moved: false,
+      mode: mode, pid: e.pointerId, moved: false, started: false,
       startX: wp.x, startY: wp.y,
       before: selectionSnapshot(),
       baseCorner: h[mode] || null,
+      preview: null,
       startAngle: Math.atan2(wp.y - sel.box.cy, wp.x - sel.box.cx)
     };
     S.pid = e.pointerId;
@@ -1681,11 +1818,17 @@
       if (eShiftHeld()) { var s = Math.max(sx, sy); sx = sy = s; }
       if (Math.abs(sx - 1) + Math.abs(sy - 1) > 0.02) d.moved = true;
     }
-    applySelectionTransform(sel, angle, sx, sy, dx, dy);
+    if (!d.moved) return;
+    d.preview = { angle: angle, sx: sx, sy: sy, dx: dx, dy: dy };
+    sel.previewBox = selectionPreviewBox(sel, angle, sx, sy, dx, dy);
+    if (!d.started) {
+      d.started = true;
+      redrawInkLayer();
+    }
     if (!S.selRaf) {
       S.selRaf = requestAnimationFrame(function () {
         S.selRaf = 0;
-        redrawAll();
+        drawLive();
       });
     }
   }
@@ -1697,34 +1840,36 @@
 
   function endSelectionDrag() {
     if (!S.selDrag || !S.selection) return;
-    var before = S.selDrag.before;
-    var moved = S.selDrag.moved;
+    var d = S.selDrag, sel = S.selection;
+    var moved = d.moved && d.preview;
     if (moved) {
+      var p = d.preview;
+      applySelectionTransform(sel, p.angle, p.sx, p.sy, p.dx, p.dy);
       var after = selectionSnapshot();
-      pushSelectionHistory(before, after);
-      S.selection.items.forEach(function (it) { it.orig = cloneStrokeData(it.s); });
-      S.selection.box = selectionBounds(S.selection.items.map(function (it) { return it.s; }));
-    } else {
-      restoreSelectionSnapshot(before);
+      pushSelectionHistory(d.before, after);
+      sel.items.forEach(function (it) { it.orig = cloneStrokeData(it.s); });
+      sel.box = selectionBounds(sel.items.map(function (it) { return it.s; }));
     }
+    sel.previewBox = null;
+    if (S.selRaf) { cancelAnimationFrame(S.selRaf); S.selRaf = 0; }
     var releaseId = S.pid;
     S.selDrag = null;
     S.pid = null;
     try { board.releasePointerCapture(releaseId); } catch (err) {}
     syncSelectionUI();
-    redrawAll();
+    redrawInkLayer();
     if (moved) saveSoon();
   }
 
   function cancelSelectionDrag() {
     if (!S.selDrag) return false;
     var releaseId = S.pid;
-    restoreSelectionSnapshot(S.selDrag.before);
-    if (S.selection) S.selection.items.forEach(function (it) { it.orig = cloneStrokeData(it.s); });
+    if (S.selection) S.selection.previewBox = null;
+    if (S.selRaf) { cancelAnimationFrame(S.selRaf); S.selRaf = 0; }
     S.selDrag = null;
     S.pid = null;
     try { board.releasePointerCapture(releaseId); } catch (err) {}
-    redrawAll();
+    redrawInkLayer();
     return true;
   }
 
@@ -1739,8 +1884,9 @@
     var after = selectionSnapshot();
     pushSelectionHistory(before, after);
     sel.box = selectionBounds(sel.items.map(function (it) { return it.s; }));
+    sel.previewBox = null;
     syncSelectionUI();
-    redrawAll();
+    redrawInkLayer();
     saveSoon();
   }
 
@@ -1757,10 +1903,11 @@
     var after = selectionSnapshot();
     pushSelectionHistory(before, after);
     syncSelectionUI();
-    redrawAll();
+    redrawInkLayer();
     saveSoon();
     return true;
   }
+
 
   function drawSelectionChrome(ctx) {
     var page = S.pages[S.page];
@@ -2431,11 +2578,57 @@
     page.bgImg = img;
   }
 
+  function drawVisibleStrokes(ctx, page, v) {
+    var vr = visibleWorldRect(page, 36);
+    var hidden = null;
+    if (S.selDrag && S.selDrag.started && S.selection) {
+      hidden = new Set();
+      for (var q = 0; q < S.selection.items.length; q++) hidden.add(S.selection.items[q].s);
+    }
+    for (var i = 0; i < page.strokes.length; i++) {
+      var st = page.strokes[i];
+      if (hidden && hidden.has(st)) continue;
+      var sb = strokeBounds(st);
+      if (!sb || !rectsOverlap(sb, vr)) continue;
+      drawStroke(ctx, st, false);
+    }
+  }
+
+  function redrawInkLayer() {
+    var page = S.pages[S.page];
+    clearMain();
+    clearLive();
+    if (!page) return;
+    var v = viewOf(page);
+    bctx.save();
+    applyView(bctx, v);
+    drawVisibleStrokes(bctx, page, v);
+    bctx.restore();
+    lctx.save();
+    applyView(lctx, v);
+    drawGraphChrome(lctx);
+    drawSelectionChrome(lctx);
+    lctx.restore();
+  }
+
+  function redrawSelectionOverlay() {
+    var page = S.pages[S.page];
+    if (!page) { clearLive(); return; }
+    clearLive();
+    var v = viewOf(page);
+    lctx.save();
+    applyView(lctx, v);
+    drawGraphChrome(lctx);
+    drawSelectionChrome(lctx);
+    lctx.restore();
+  }
+
   function redrawAll() {
     var page = S.pages[S.page];
     var v = viewOf(page);
     clearBg();
     clearMain();
+    if (!page) { clearLive(); return; }
     drawPaperFill(bgctx, page, W, H);
     bgctx.save();
     applyView(bgctx, v);
@@ -2443,20 +2636,26 @@
     drawBackground(bgctx, page);
     drawFuncGraph(bgctx, page);
     bgctx.restore();
-    if (page) {
-      bctx.save();
-      applyView(bctx, v);
-      for (var i = 0; i < page.strokes.length; i++) drawStroke(bctx, page.strokes[i], false);
-      bctx.restore();
-    }
-    clearLive();
-    lctx.save();
-    applyView(lctx, v);
-    drawGraphChrome(lctx);
-    drawSelectionChrome(lctx);
-    lctx.restore();
+    redrawInkLayer();
+    // 若全量重绘发生在擦除过程中，已擦部分被底图恢复，下一帧需要从整条重画
+    if (S.drawing && S.drawing.tool === 'eraser') S.drawing._drawn = 0;
     if (typeof mini !== 'undefined' && mini && !mini.hidden) { syncMiniGraphBtn(); miniRedraw(); }
     syncZoomUI();
+  }
+
+  function drawSelectionPreview(ctx) {
+    if (!S.selDrag || !S.selDrag.started || !S.selection || !S.selDrag.preview) return;
+    var d = S.selDrag.preview;
+    var c = S.selection.baseCenter || S.selection.box;
+    for (var i = 0; i < S.selection.items.length; i++) {
+      ctx.save();
+      ctx.translate(c.x + d.dx, c.y + d.dy);
+      ctx.rotate(d.angle || 0);
+      ctx.scale(d.sx, d.sy);
+      ctx.translate(-c.x, -c.y);
+      drawStroke(ctx, S.selection.items[i].s, false);
+      ctx.restore();
+    }
   }
 
   function drawLive() {
@@ -2466,13 +2665,25 @@
     var v = viewOf(page);
     lctx.save();
     applyView(lctx, v);
-    if (S.drawing) {
+    if (S.selDrag && S.selDrag.started) {
+      drawSelectionPreview(lctx);
+    } else if (S.drawing) {
       if (S.drawing.tool === 'eraser') {
-        // 橡皮直接擦墨迹层，露出下方底图；都在同一世界坐标下
-        bctx.save();
-        applyView(bctx, v);
-        drawStroke(bctx, S.drawing, false);
-        bctx.restore();
+        // 橡皮直接擦墨迹层；只补画新增段，避免每帧重擦整条路径
+        var ed = S.drawing;
+        var drawn = ed._drawn || 0;
+        if (ed.points && ed.points.length > drawn) {
+          var from = drawn > 0 ? drawn - 1 : 0;
+          var part = {
+            tool: ed.tool, color: ed.color, baseWidth: ed.baseWidth,
+            eraserShape: ed.eraserShape, points: ed.points.slice(from)
+          };
+          bctx.save();
+          applyView(bctx, v);
+          drawStroke(bctx, part, false);
+          bctx.restore();
+          ed._drawn = ed.points.length;
+        }
       } else {
         drawStroke(lctx, S.drawing, true, performance.now());
       }
@@ -2512,17 +2723,17 @@
     if (S.tool === 'highlighter') {
       w = highlighterWidth(base);
     } else if (S.tool === 'eraser') {
-      // 笔速橡皮：以档位尺寸为下限，快速甩开时直径变大（上限 200）
+      // 笔速橡皮：以档位尺寸为下限，快速甩开时直径变大（上限 180）
       var pts = S.drawing && S.drawing.points;
       var last = pts && pts.length ? pts[pts.length - 1] : null;
       var dist = last ? Math.sqrt(Math.pow(x - last.x, 2) + Math.pow(y - last.y, 2)) : 0;
       var baseSize = Math.max(25, eraserBaseSize());
       if (!S.eraseSize) S.eraseSize = baseSize;
       var target = dist <= 30 ? dist * 2.33 + 2.33 : dist + 30;
-      target = Math.max(baseSize, Math.min(200, target));
+      target = Math.max(baseSize, Math.min(180, target));
       S.eraseSize += (target - S.eraseSize) / 50;
       if (S.eraseSize < baseSize) S.eraseSize = baseSize;
-      if (S.eraseSize > 200) S.eraseSize = 200;
+      if (S.eraseSize > 180) S.eraseSize = 180;
       w = Math.round(S.eraseSize * 10) / 10;
     } else if (S.press === false) {
       /* 关掉压感：线条在所选笔宽上等宽，适合投影或低价触控笔 */
@@ -2652,12 +2863,34 @@
     S.touchPts[e.pointerId] = { x: e.clientX, y: e.clientY };
   }
 
+  function resetTouchState() {
+    S.touchPts = {};
+    S.touchIds = [];
+    S.gesture = null;
+    S.suppressTouch = false;
+  }
+
+  window.addEventListener('blur', resetTouchState);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) resetTouchState(); });
+  // 指针在画布外抬起时也清理，避免遗留触点被误判成第二根手指
+  window.addEventListener('pointerup', function (e) {
+    if (e.pointerType !== 'touch' || e.target === board) return;
+    removeTouch(e.pointerId);
+    if (S.gesture && S.touchIds.length < 2) endGesture();
+    if (!S.touchIds.length) S.suppressTouch = false;
+  }, true);
+
   function onDown(e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
 
     // 触屏：先记录触点，第二根手指落下就进入双指平移 / 缩放，不落笔
     if (e.pointerType === 'touch') {
       if (isPalm(e)) return;
+      // 上一次触摸没有正常抬起时，清掉陈旧触点，防止单指被当成双指
+      if (!S.touchPts[e.pointerId] && !S.gesture && S.touchIds.length >= 2) {
+        S.touchIds = [];
+        S.touchPts = {};
+      }
       trackTouch(e);
       if (S.touchIds.length >= 2) {
         if (!S.gesture) startGesture();
@@ -2956,7 +3189,7 @@
       page.selRedo = page.selRedo || [];
       page.selRedo.push(a);
       if (S.selection) S.selection.items.forEach(function (it) { it.orig = cloneStrokeData(it.s); });
-      redrawAll();
+      redrawInkLayer();
       syncUI();
       saveSoon();
       return;
@@ -2964,7 +3197,7 @@
     if (S.selection) clearSelection(true);
     if (!page || !page.strokes.length) return;
     page.redo.push(page.strokes.pop());
-    redrawAll();
+    redrawInkLayer();
     syncUI();
     saveSoon();
   }
@@ -2977,7 +3210,7 @@
       page.selUndo = page.selUndo || [];
       page.selUndo.push(a);
       if (S.selection) S.selection.items.forEach(function (it) { it.orig = cloneStrokeData(it.s); });
-      redrawAll();
+      redrawInkLayer();
       syncUI();
       saveSoon();
       return;
@@ -4309,7 +4542,7 @@
 
   function miniResize() {
     var r = miniCanvas.getBoundingClientRect();
-    var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    var dpr = Math.min(window.devicePixelRatio || 1, 2.0);
     miniState.dpr = dpr;
     miniCanvas.width = Math.max(1, Math.round(r.width * dpr));
     miniCanvas.height = Math.max(1, Math.round(r.height * dpr));
@@ -4695,7 +4928,11 @@
 
   function saveSoon() {
     clearTimeout(S.saveTimer);
-    S.saveTimer = setTimeout(doSave, 400);
+    S.saveTimer = setTimeout(function () {
+      // 正在书写 / 拖圈选 / 双指手势时先不序列化，避免抢占主线程
+      if (S.drawing || S.selDrag || S.gesture) { saveSoon(); return; }
+      doSave();
+    }, 550);
   }
 
   function doSave() {
@@ -5723,7 +5960,7 @@
     closePops();
     showDialog({
       title: 'ClassBoard 课堂白板',
-      sub: 'v2.1 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：新增无限画布，双指拖动平移、捏合缩放；翻页、页面总览与新建页移到右下角，缩放条留在左下角，右侧浮层自动避让；保留 v1.9 的屏幕批注、v1.8 的精简工具栏与 1–6 快捷键、v1.7 的导入与压感开关，以及函数图像、板中板带图、圈选、计时器和页面总览。',
+      sub: 'v2.2 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：圈选判定与整页渲染优化，拖动只预览选中内容，笔迹按视口裁剪；修复遗留触点导致单指误判双指的问题。保留无限画布、双指平移缩放、右下角翻页、屏幕批注、函数图像、板中板带图、压感开关与多类型文件导入。',
       rows: helpRows() +
         '<div class="row"><span>图形</span><span>选图形后拖动画出，按住 <kbd>Shift</kbd> 画正</span></div>' +
         '<div class="row"><span>函数图像</span><span><kbd>5</kbd> 打开面板；输入 2x+1、x^2、sin(x) 等，最多三条；拖动移动、右下角缩放</span></div>' +
