@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#ffffff" />
-<title>ClassBoard v2.5.2 · 课堂白板</title>
+<title>ClassBoard v2.5.3 · 课堂白板</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232c6bed'/%3E%3Cpath d='M9 22l2-6 8-8 4 4-8 8-6 2z' fill='white'/%3E%3C/svg%3E">
 <style>
   :root{
@@ -1617,37 +1617,280 @@
     return false;
   }
 
+  function distPointToSegment(px, py, x1, y1, x2, y2) {
+    var dx = x2 - x1, dy = y2 - y1;
+    var len2 = dx * dx + dy * dy;
+    if (!len2) return Math.hypot(px - x1, py - y1);
+    var t = ((px - x1) * dx + (py - y1) * dy) / len2;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - (x1 + dx * t), py - (y1 + dy * t));
+  }
+
+  function eraserHitsPoint(x, y, es, pad) {
+    var pts = es && es.points;
+    if (!pts || !pts.length) return false;
+    var board = (es.eraserShape || 'circle') === 'board';
+    for (var i = 0; i < pts.length; i++) {
+      var a = pts[i], b = pts[i + 1];
+      var wa = Math.max(6, pointWidth(es, a));
+      var wb = b ? Math.max(6, pointWidth(es, b)) : wa;
+      var w = Math.max(wa, wb);
+      if (!board) {
+        var d = b ? distPointToSegment(x, y, a.x, a.y, b.x, b.y) : Math.hypot(x - a.x, y - a.y);
+        if (d <= w / 2 + pad) return true;
+      } else {
+        var h = w * 56 / 38;
+        var len = b ? Math.hypot(b.x - a.x, b.y - a.y) : 0;
+        var n = Math.max(1, Math.ceil(len / Math.max(3, w * 0.35)));
+        for (var k = 0; k <= n; k++) {
+          var t = n ? k / n : 0;
+          var qx = a.x + (b ? (b.x - a.x) * t : 0);
+          var qy = a.y + (b ? (b.y - a.y) * t : 0);
+          if (x >= qx - w / 2 - pad && x <= qx + w / 2 + pad &&
+              y >= qy - h / 2 - pad && y <= qy + h / 2 + pad) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function pointErasedByLater(x, y, laterErasers, pad) {
+    for (var i = 0; i < laterErasers.length; i++) {
+      if (eraserHitsPoint(x, y, laterErasers[i], pad)) return true;
+    }
+    return false;
+  }
+
+  function sampleSegmentPoints(s, a, b, step, out) {
+    var ax = Number(a.x) || 0, ay = Number(a.y) || 0;
+    var bx = Number(b.x) || 0, by = Number(b.y) || 0;
+    var dx = bx - ax, dy = by - ay;
+    var len = Math.hypot(dx, dy);
+    var n = Math.max(1, Math.ceil(len / Math.max(0.5, step)));
+    var wa = (typeof a.w === 'number') ? a.w : (Number(s.baseWidth) || 6);
+    var wb = (typeof b.w === 'number') ? b.w : (Number(s.baseWidth) || 6);
+    for (var i = 0; i <= n; i++) {
+      var t = i / n;
+      out.push({
+        x: ax + dx * t, y: ay + dy * t,
+        w: wa + (wb - wa) * t,
+        p: (typeof a.p === 'number') ? a.p : 0.5,
+        t: (typeof a.t === 'number') ? a.t : 0
+      });
+    }
+  }
+
+  function sampleStrokePath(s) {
+    var pts = s.points || [];
+    if (!pts.length) return [];
+    if (pts.length === 1) {
+      return [{ x: pts[0].x, y: pts[0].y, w: pointWidth(s, pts[0]), p: pts[0].p, t: pts[0].t }];
+    }
+    var out = [];
+    for (var i = 0; i < pts.length - 1; i++) {
+      sampleSegmentPoints(s, pts[i], pts[i + 1], 1.6, out);
+    }
+    return out;
+  }
+
+  function shapeDenseSamples(s) {
+    var x1 = s.x1, y1 = s.y1, x2 = s.x2, y2 = s.y2;
+    var cx = (x1 + x2) / 2, cy = (y1 + y2) / 2, angle = s.angle || 0;
+    function rot(x, y) {
+      var dx = x - cx, dy = y - cy, ca = Math.cos(angle), sa = Math.sin(angle);
+      return { x: cx + dx * ca - dy * sa, y: cy + dx * sa + dy * ca };
+    }
+    var out = [];
+    function seg(a, b) {
+      var style = { baseWidth: s.baseWidth };
+      sampleSegmentPoints(style, a, b, 1.6, out);
+    }
+    if (s.shape === 'line' || s.shape === 'arrow') {
+      var p1 = rot(x1, y1), p2 = rot(x2, y2);
+      seg(p1, p2);
+      if (s.shape === 'arrow') {
+        var ang = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+        var len = Math.max(11, (Number(s.baseWidth) || 6) * 3.4);
+        var q1 = { x: p2.x - len * Math.cos(ang - Math.PI / 6), y: p2.y - len * Math.sin(ang - Math.PI / 6) };
+        var q2 = { x: p2.x - len * Math.cos(ang + Math.PI / 6), y: p2.y - len * Math.sin(ang + Math.PI / 6) };
+        seg(p2, q1); seg(p2, q2);
+      }
+    } else if (s.shape === 'rect') {
+      var minx = Math.min(x1, x2), maxx = Math.max(x1, x2);
+      var miny = Math.min(y1, y2), maxy = Math.max(y1, y2);
+      var r1 = rot(minx, miny), r2 = rot(maxx, miny), r3 = rot(maxx, maxy), r4 = rot(minx, maxy);
+      seg(r1, r2); seg(r2, r3); seg(r3, r4); seg(r4, r1);
+    } else if (s.shape === 'ellipse') {
+      var rx = Math.abs(x2 - x1) / 2, ry = Math.abs(y2 - y1) / 2;
+      var prev = null;
+      for (var i = 0; i < 96; i++) {
+        var a = i / 96 * Math.PI * 2;
+        var q = rot(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry);
+        if (prev) seg(prev, q);
+        prev = q;
+      }
+    } else if (s.shape === 'triangle') {
+      var t1 = rot((x1 + x2) / 2, y1), t2 = rot(x2, y2), t3 = rot(x1, y2);
+      seg(t1, t2); seg(t2, t3); seg(t3, t1);
+    }
+    return out;
+  }
+
+  function strokeSamplePad(s, p) {
+    if (s.tool === 'highlighter') return highlighterWidth(s.baseWidth) / 2;
+    if (isShapeStroke(s)) return (Number(s.baseWidth) || 6) / 2;
+    return Math.max(0.5, ((typeof p.w === 'number') ? p.w : (Number(s.baseWidth) || 1)) / 2);
+  }
+
+  // 把笔迹按“后续橡皮实际覆盖范围”切成可见段。
+  // 圈选时只围绕可见段建立选区，移动/旋转后缺口会跟着可见段一起走，
+  // 不会因为橡皮孔洞固定在原坐标而在远处重新画出被擦掉的内容。
+  function buildVisibleFragments(s, laterErasers) {
+    var sb = strokeBounds(s);
+    var useful = [];
+    for (var u = 0; u < laterErasers.length; u++) {
+      var eb = strokeBounds(laterErasers[u]);
+      if (eb && rectsOverlap(sb, eb)) useful.push(laterErasers[u]);
+    }
+    if (!useful.length) return { fragments: [s], changed: false };
+    var samples = isShapeStroke(s) ? shapeDenseSamples(s) : sampleStrokePath(s);
+    // 文本等暂时无法按像素切段的图形：保持原有可选中行为，避免圈选彻底失效
+    if (!samples.length) return { fragments: [s], changed: false };
+    var runs = [], cur = [], erasedAny = false;
+    for (var i = 0; i < samples.length; i++) {
+      var p = samples[i];
+      if (pointErasedByLater(p.x, p.y, useful, strokeSamplePad(s, p))) {
+        erasedAny = true;
+        if (cur.length) { runs.push(cur); cur = []; }
+      } else {
+        cur.push(p);
+      }
+    }
+    if (cur.length) runs.push(cur);
+    if (!erasedAny) return { fragments: [s], changed: false };
+    var fragments = [];
+    for (var r = 0; r < runs.length; r++) {
+      var run = runs[r];
+      if (!run.length) continue;
+      var frag;
+      if (isShapeStroke(s)) {
+        frag = {
+          tool: 'pen', color: s.color, baseWidth: s.baseWidth, taper: false,
+          points: run.map(function (p) { return { x: p.x, y: p.y, w: p.w, p: p.p, t: p.t }; })
+        };
+      } else {
+        frag = cloneStrokeData(s);
+        frag.points = run.map(function (p) { return { x: p.x, y: p.y, w: p.w, p: p.p, t: p.t }; });
+        frag._b = null;
+      }
+      fragments.push(frag);
+    }
+    return { fragments: fragments, changed: true };
+  }
+
+  function strokeHitInLasso(s, poly, pb) {
+    var b = strokeBounds(s);
+    if (!b || !rectsOverlap(b, pb)) return false;
+    var cx = (b.x1 + b.x2) / 2, cy = (b.y1 + b.y2) / 2;
+    var all = pointInPolygon(b.x1, b.y1, poly, pb) && pointInPolygon(b.x2, b.y1, poly, pb) &&
+              pointInPolygon(b.x2, b.y2, poly, pb) && pointInPolygon(b.x1, b.y2, poly, pb);
+    if (all || pointInPolygon(cx, cy, poly, pb)) return true;
+    if (isShapeStroke(s)) return rectPolygonHit(b, poly, pb);
+    if (!s.points || !s.points.length) return false;
+    var n = 0, step = s.points.length > 160 ? Math.ceil(s.points.length / 160) : 1;
+    for (var i = 0; i < s.points.length; i += step) {
+      if (pointInPolygon(s.points[i].x, s.points[i].y, poly, pb)) n++;
+    }
+    var seen = Math.ceil(s.points.length / step);
+    return n >= Math.max(1, Math.min(10, Math.ceil(seen * 0.2)));
+  }
+
+  function fragmentHitInLasso(f, poly, pb) {
+    var b = strokeBounds(f);
+    if (!b || !rectsOverlap(b, pb)) return false;
+    if (pointInPolygon((b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2, poly, pb)) return true;
+    if (isShapeStroke(f)) return rectPolygonHit(b, poly, pb);
+    var pts = f.points || [];
+    if (!pts.length) return false;
+    var n = 0, seen = 0;
+    var step = pts.length > 180 ? Math.ceil(pts.length / 180) : 1;
+    for (var i = 0; i < pts.length; i += step) {
+      seen++;
+      if (pointInPolygon(pts[i].x, pts[i].y, poly, pb)) n++;
+    }
+    return n >= Math.max(1, Math.min(6, Math.ceil(seen * 0.12)));
+  }
+
+  function replaceStrokesWithFragments(plan) {
+    var page = S.pages[S.page];
+    if (!page || !plan || !plan.length) return;
+    var map = new Map();
+    for (var i = 0; i < plan.length; i++) map.set(plan[i].source, plan[i].fragments);
+    var kept = [];
+    page.strokes.forEach(function (st) {
+      if (!map.has(st)) kept.push(st);
+    });
+    // 放在页尾，避免旧橡皮孔洞继续切已经烘焙好的可见段。
+    for (var j = 0; j < plan.length; j++) {
+      var fs = map.get(plan[j].source);
+      for (var k = 0; k < fs.length; k++) kept.push(fs[k]);
+    }
+    page.strokes = kept;
+  }
+
   function lassoSelect(points) {
     var page = S.pages[S.page];
     if (!page || !points || points.length < 3) { clearSelection(); return; }
     var poly = simplifyPolygon(points, 120);
     var pb = lassoBounds(poly);
     var picked = [];
-    page.strokes.forEach(function (s) {
+    var plan = [];
+    var erasers = [];
+    page.strokes.forEach(function (s, i) {
+      if (isEraserStroke(s)) erasers.push({ s: s, i: i });
+    });
+    page.strokes.forEach(function (s, idx) {
       if (isEraserStroke(s)) return;
       var b = strokeBounds(s);
       if (!b || !rectsOverlap(b, pb)) return;
-      var cx = (b.x1 + b.x2) / 2, cy = (b.y1 + b.y2) / 2;
-      var all = pointInPolygon(b.x1, b.y1, poly, pb) && pointInPolygon(b.x2, b.y1, poly, pb) &&
-                pointInPolygon(b.x2, b.y2, poly, pb) && pointInPolygon(b.x1, b.y2, poly, pb);
-      var hit = all || pointInPolygon(cx, cy, poly, pb);
-      if (!hit && isShapeStroke(s)) {
-        hit = rectPolygonHit(b, poly, pb);
-      } else if (!hit && s.points && s.points.length) {
-        var n = 0;
-        var step = s.points.length > 160 ? Math.ceil(s.points.length / 160) : 1;
-        for (var i = 0; i < s.points.length; i += step) {
-          if (pointInPolygon(s.points[i].x, s.points[i].y, poly, pb)) n++;
-        }
-        var seen = Math.ceil(s.points.length / step);
-        hit = n >= Math.max(1, Math.min(10, Math.ceil(seen * 0.2)));
+      var laterErasers = [];
+      for (var e = 0; e < erasers.length; e++) {
+        if (erasers[e].i > idx) laterErasers.push(erasers[e].s);
       }
-      if (hit) picked.push(s);
+      if (laterErasers.length) {
+        var info = buildVisibleFragments(s, laterErasers);
+        if (!info.fragments.length) return;
+        if (!info.changed) {
+          if (strokeHitInLasso(s, poly, pb)) picked.push(s);
+          return;
+        }
+        var hitFrags = [];
+        for (var f = 0; f < info.fragments.length; f++) {
+          if (fragmentHitInLasso(info.fragments[f], poly, pb)) hitFrags.push(info.fragments[f]);
+        }
+        if (!hitFrags.length) return;
+        plan.push({ source: s, fragments: info.fragments });
+        for (var h = 0; h < hitFrags.length; h++) picked.push(hitFrags[h]);
+        return;
+      }
+      if (strokeHitInLasso(s, poly, pb)) picked.push(s);
     });
+    if (!picked.length) {
+      clearSelection();
+      toast('没有圈到内容');
+      return;
+    }
+    var changed = false;
+    if (plan.length) {
+      replaceStrokesWithFragments(plan);
+      pushLassoHistory();
+      changed = true;
+    }
     S.selection = makeSelection(picked);
     syncSelectionUI();
     redrawSelectionOverlay();
     if (!S.selection) toast('没有圈到内容');
+    else if (changed) saveSoon();
   }
 
   function selectionPad() {
@@ -1745,6 +1988,17 @@
     if (!page) return;
     page.selUndo = page.selUndo || [];
     page.selUndo.push({ before: before, after: after });
+    if (page.selUndo.length > 30) page.selUndo.shift();
+    page.selRedo = [];
+  }
+
+  function pushLassoHistory() {
+    var page = S.pages[S.page];
+    if (!page) return;
+    page.selUndo = page.selUndo || [];
+    // 圈选本身只把旧笔迹切成“可见段”，画面不变；撤销时清掉选区即可，
+    // 不把整页快照塞进历史，避免撤销/重做与后续变换交错时错位。
+    page.selUndo.push({ kind: 'lasso' });
     if (page.selUndo.length > 30) page.selUndo.shift();
     page.selRedo = [];
   }
@@ -2664,35 +2918,19 @@
 
   function drawSelectionPreview(ctx) {
     if (!S.selDrag || !S.selDrag.started || !S.selection || !S.selDrag.preview) return;
-    var page = S.pages[S.page];
-    if (!page) return;
     var d = S.selDrag.preview;
     var c = S.selection.baseCenter || S.selection.box;
-    var itemMap = new Map();
+    // 选区内容在圈选时已经按橡皮切成了可见段；这里只画可见段。
+    // 不再重放固定位置的橡皮孔洞，因此拖到任何位置缺口都跟着走。
     for (var j = 0; j < S.selection.items.length; j++) {
-      itemMap.set(S.selection.items[j].s, S.selection.items[j]);
-    }
-    // 只处理落在选中预览范围内的橡皮，避免每帧重画整页所有橡皮
-    var clipBox = S.selection.previewBox || S.selection.box;
-    var clipPad = 24 / viewOf(page).k;
-    var clipRect = { x1: clipBox.x1 - clipPad, y1: clipBox.y1 - clipPad, x2: clipBox.x2 + clipPad, y2: clipBox.y2 + clipPad };
-    // 按原页面顺序合成：选中内容跟着选区变换，橡皮孔洞留在原位置。
-    // 这样拖动 / 旋转 / 缩放时，已经擦掉的部分不会被重新画出来。
-    for (var i = 0; i < page.strokes.length; i++) {
-      var st = page.strokes[i];
-      var item = itemMap.get(st);
-      if (item) {
-        ctx.save();
-        ctx.translate(c.x + d.dx, c.y + d.dy);
-        ctx.rotate(d.angle || 0);
-        ctx.scale(d.sx, d.sy);
-        ctx.translate(-c.x, -c.y);
-        drawStroke(ctx, item.s, false);
-        ctx.restore();
-      } else if (isEraserStroke(st) && rectsOverlap(strokeBounds(st), clipRect)) {
-        // 橡皮不跟着选区走，只在预览层上挖掉真实擦除过的区域
-        drawStroke(ctx, st, false);
-      }
+      var item = S.selection.items[j];
+      ctx.save();
+      ctx.translate(c.x + d.dx, c.y + d.dy);
+      ctx.rotate(d.angle || 0);
+      ctx.scale(d.sx, d.sy);
+      ctx.translate(-c.x, -c.y);
+      drawStroke(ctx, item.s, false);
+      ctx.restore();
     }
   }
 
@@ -3225,12 +3463,23 @@
 
   function undo() {
     var page = S.pages[S.page];
+    // 没有待撤销的选区操作时，先取消选区，避免直接把最后一笔删掉
+    if (S.selection && (!page || !page.selUndo || !page.selUndo.length)) {
+      clearSelection(true);
+      redrawInkLayer();
+      syncUI();
+      return;
+    }
     if (page && page.selUndo && page.selUndo.length) {
       var a = page.selUndo.pop();
-      restoreSelectionSnapshot(a.before);
+      if (a.kind === 'lasso') {
+        if (S.selection) clearSelection(true);
+      } else {
+        restoreSelectionSnapshot(a.before);
+        if (S.selection) S.selection.items.forEach(function (it) { it.orig = cloneStrokeData(it.s); });
+      }
       page.selRedo = page.selRedo || [];
       page.selRedo.push(a);
-      if (S.selection) S.selection.items.forEach(function (it) { it.orig = cloneStrokeData(it.s); });
       redrawInkLayer();
       syncUI();
       saveSoon();
@@ -3248,10 +3497,14 @@
     var page = S.pages[S.page];
     if (page && page.selRedo && page.selRedo.length) {
       var a = page.selRedo.pop();
-      restoreSelectionSnapshot(a.after);
+      if (a.kind === 'lasso') {
+        if (S.selection) clearSelection(true);
+      } else {
+        restoreSelectionSnapshot(a.after);
+        if (S.selection) S.selection.items.forEach(function (it) { it.orig = cloneStrokeData(it.s); });
+      }
       page.selUndo = page.selUndo || [];
       page.selUndo.push(a);
-      if (S.selection) S.selection.items.forEach(function (it) { it.orig = cloneStrokeData(it.s); });
       redrawInkLayer();
       syncUI();
       saveSoon();
@@ -6001,7 +6254,7 @@
     closePops();
     showDialog({
       title: 'ClassBoard 课堂白板',
-      sub: 'v2.5.2 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：修复橡皮擦除的内容在圈选拖动 / 缩放 / 旋转时重新出现的问题；圈选预览按原页面顺序合成橡皮孔洞，擦掉的区域保持缺失；保留实际范围橡皮光标、自由圈选、顶部旋转图标、双翻页与无限画布。',
+      sub: 'v2.5.3 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：圈选改为按橡皮擦除后的可见段选择，移动 / 缩放 / 旋转时缺口跟着可见段走，拖到远处也不会重新出现；保留实际范围橡皮光标、自由圈选、顶部旋转图标、双翻页与无限画布。',
       rows: helpRows() +
         '<div class="row"><span>图形</span><span>选图形后拖动画出，按住 <kbd>Shift</kbd> 画正</span></div>' +
         '<div class="row"><span>函数图像</span><span><kbd>5</kbd> 打开面板；输入 2x+1、x^2、sin(x) 等，最多三条；拖动移动、右下角缩放</span></div>' +
