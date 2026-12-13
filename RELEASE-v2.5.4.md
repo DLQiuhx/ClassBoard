@@ -25,14 +25,14 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| `ClassBoard-课堂白板-v2.5.4-Win10x64.zip` | 完整包：exe + 网页版 + 使用说明 + 预览图 |
+| `ClassBoard-v2.5.4-Win10x64.zip` | 完整包：exe + 网页版 + 使用说明 + 预览图 |
 | `ClassBoard.exe` | 只有启动器 |
 | `ClassBoard.html` | 只有网页版单文件 |
 
 ## 校验
 
 ```
-99d6777bfb026525285504108fb397c7759853e9e2b2ca4af5e3c124679b9496  ClassBoard-课堂白板-v2.5.4-Win10x64.zip
+99d6777bfb026525285504108fb397c7759853e9e2b2ca4af5e3c124679b9496  ClassBoard-v2.5.4-Win10x64.zip
 82463b3cc4248a5d0dc365790fe2cfb9e640833f0fba20b88af7e9a058d61ca9  ClassBoard.exe
 55f9d138b95f95713ca1e19370171ec808873c17f9fd7f65592278fc59420914  ClassBoard.html
 ```

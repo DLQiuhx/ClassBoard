@@ -62,7 +62,7 @@ ClassBoard 是一个「双击就能用」的课堂白板。整个程序只有一
 
 | 包 | 适合 |
 | --- | --- |
-| `ClassBoard-课堂白板-v2.5.4-Win10x64.zip` | Windows 10 x64，含 exe 启动器 + 网页版 + 使用说明 + 预览图 |
+| `ClassBoard-v2.5.4-Win10x64.zip` | Windows 10 x64，含 exe 启动器 + 网页版 + 使用说明 + 预览图 |
 
 > 只提供完整包，不再单独打包绿色版；只要网页版，直接用包里的 `ClassBoard.html`。
 
