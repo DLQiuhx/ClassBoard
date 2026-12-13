@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#ffffff" />
-<title>ClassBoard v2.5.1 · 课堂白板</title>
+<title>ClassBoard v2.5.2 · 课堂白板</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232c6bed'/%3E%3Cpath d='M9 22l2-6 8-8 4 4-8 8-6 2z' fill='white'/%3E%3C/svg%3E">
 <style>
   :root{
@@ -2687,16 +2687,35 @@
 
   function drawSelectionPreview(ctx) {
     if (!S.selDrag || !S.selDrag.started || !S.selection || !S.selDrag.preview) return;
+    var page = S.pages[S.page];
+    if (!page) return;
     var d = S.selDrag.preview;
     var c = S.selection.baseCenter || S.selection.box;
-    for (var i = 0; i < S.selection.items.length; i++) {
-      ctx.save();
-      ctx.translate(c.x + d.dx, c.y + d.dy);
-      ctx.rotate(d.angle || 0);
-      ctx.scale(d.sx, d.sy);
-      ctx.translate(-c.x, -c.y);
-      drawStroke(ctx, S.selection.items[i].s, false);
-      ctx.restore();
+    var itemMap = new Map();
+    for (var j = 0; j < S.selection.items.length; j++) {
+      itemMap.set(S.selection.items[j].s, S.selection.items[j]);
+    }
+    // 只处理落在选中预览范围内的橡皮，避免每帧重画整页所有橡皮
+    var clipBox = S.selection.previewBox || S.selection.box;
+    var clipPad = 24 / viewOf(page).k;
+    var clipRect = { x1: clipBox.x1 - clipPad, y1: clipBox.y1 - clipPad, x2: clipBox.x2 + clipPad, y2: clipBox.y2 + clipPad };
+    // 按原页面顺序合成：选中内容跟着选区变换，橡皮孔洞留在原位置。
+    // 这样拖动 / 旋转 / 缩放时，已经擦掉的部分不会被重新画出来。
+    for (var i = 0; i < page.strokes.length; i++) {
+      var st = page.strokes[i];
+      var item = itemMap.get(st);
+      if (item) {
+        ctx.save();
+        ctx.translate(c.x + d.dx, c.y + d.dy);
+        ctx.rotate(d.angle || 0);
+        ctx.scale(d.sx, d.sy);
+        ctx.translate(-c.x, -c.y);
+        drawStroke(ctx, item.s, false);
+        ctx.restore();
+      } else if (isEraserStroke(st) && rectsOverlap(strokeBounds(st), clipRect)) {
+        // 橡皮不跟着选区走，只在预览层上挖掉真实擦除过的区域
+        drawStroke(ctx, st, false);
+      }
     }
   }
 
@@ -6005,7 +6024,7 @@
     closePops();
     showDialog({
       title: 'ClassBoard 课堂白板',
-      sub: 'v2.5.1 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：橡皮光标直接显示实际擦除范围，快擦时同步变大；圈选改为像笔一样自由圈画，松手后可在顶部旋转图标处旋转；删除圈选后的文字提示，保留左下 / 右下双翻页、无限画布、函数图像与板中板。',
+      sub: 'v2.5.2 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：修复橡皮擦除的内容在圈选拖动 / 缩放 / 旋转时重新出现的问题；圈选预览按原页面顺序合成橡皮孔洞，擦掉的区域保持缺失；保留实际范围橡皮光标、自由圈选、顶部旋转图标、双翻页与无限画布。',
       rows: helpRows() +
         '<div class="row"><span>图形</span><span>选图形后拖动画出，按住 <kbd>Shift</kbd> 画正</span></div>' +
         '<div class="row"><span>函数图像</span><span><kbd>5</kbd> 打开面板；输入 2x+1、x^2、sin(x) 等，最多三条；拖动移动、右下角缩放</span></div>' +
