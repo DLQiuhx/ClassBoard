@@ -62,15 +62,16 @@ ClassBoard 是一个「双击就能用」的课堂白板。整个程序只有一
 
 | 包 | 适合 |
 | --- | --- |
-| `ClassBoard-课堂白板-v2.5.4-Win10x64.zip` | Windows 10 x64，含 exe 启动器 + 网页版 + 使用说明 |
-| `ClassBoard-课堂白板-v2.5.4-绿色版.zip` | 只要网页版（HTML + bat），不含 exe |
+| `ClassBoard-课堂白板-v2.5.4-Win10x64.zip` | Windows 10 x64，含 exe 启动器 + 网页版 + 使用说明 + 预览图 |
+
+> 只提供完整包，不再单独打包绿色版；只要网页版，直接用包里的 `ClassBoard.html`。
 
 两种打开方式：
 
 1. **双击 `ClassBoard.exe`**（推荐）：首次运行释放网页到 `%LOCALAPPDATA%\ClassBoard\`，之后固定从该路径打开，升级不丢板书和设置
 2. **双击 `ClassBoard.html`**：用 Edge / Chrome 打开；Windows 上也可以双击 `启动白板.bat`，以应用窗口全屏启动并关闭双指缩放与边缘返回
 
-详细用法见 [docs/USAGE-zh.txt](docs/USAGE-zh.txt)（完整版）和 [docs/USAGE-portable-zh.txt](docs/USAGE-portable-zh.txt)（绿色版）。
+详细用法见 [docs/USAGE-zh.txt](docs/USAGE-zh.txt)。
 
 ## 兼容性
 
@@ -88,7 +89,7 @@ ClassBoard 是一个「双击就能用」的课堂白板。整个程序只有一
 
 - exe 没有代码签名，Windows Defender / 360 可能提示「未知发布者」，点「更多信息 → 仍要运行」即可
 - 板书存在浏览器 localStorage 里，按「浏览器 + 文件路径」隔离；换电脑、换浏览器或清理缓存前，先用「保存工程」导出 `.board`
-- 屏幕批注只覆盖主屏幕，暂不支持压感；绿色版（纯 HTML）没有这个功能
+- 屏幕批注只覆盖主屏幕，暂不支持压感；纯网页版（不启动 exe）没有这个功能
 - 没有账号、云同步、多人协作
 
 ## 从源码构建
