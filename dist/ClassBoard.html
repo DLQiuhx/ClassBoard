@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#ffffff" />
-<title>ClassBoard v2.4 · 课堂白板</title>
+<title>ClassBoard v2.5 · 课堂白板</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232c6bed'/%3E%3Cpath d='M9 22l2-6 8-8 4 4-8 8-6 2z' fill='white'/%3E%3C/svg%3E">
 <style>
   :root{
@@ -66,11 +66,13 @@
   }
 
   /* ---------- 底部：页码 & 翻页 ---------- */
-  /* 翻页、页面总览、新建页固定在右下角；v2.3 起贴到最右下角，不再保留缩放条 */
+  /* 翻页、页面总览、新建页：左右各一组，尺寸与功能完全一致 */
   .page-dock{
-    position:fixed;right:10px;bottom:calc(94px + env(safe-area-inset-bottom));z-index:25;
-    display:flex;align-items:flex-end;justify-content:flex-end;max-width:calc(100vw - 20px);
+    position:fixed;bottom:calc(94px + env(safe-area-inset-bottom));z-index:25;
+    display:flex;align-items:flex-end;max-width:calc(100vw - 20px);
   }
+  .page-dock.right{right:10px;justify-content:flex-end;}
+  .page-dock.left{left:10px;justify-content:flex-start;}
   @media (min-width:1361px){
     .page-dock{bottom:calc(18px + env(safe-area-inset-bottom));}
   }
@@ -118,27 +120,19 @@
   .selbtn.done{font-size:12px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-color:transparent;padding:0 10px;}
   .sel-hint{font-size:10.5px;color:#9aa1ab;white-space:nowrap;padding-left:2px;}
   @media (max-width:760px){
-    .selbar{bottom:calc(164px + env(safe-area-inset-bottom));gap:6px;}
+    .selbar{bottom:calc(220px + env(safe-area-inset-bottom));gap:6px;}
+    #toast{bottom:calc(220px + env(safe-area-inset-bottom));}
     .sel-hint{display:none;}
   }
   @media (max-width:420px){
-    .selbar{bottom:calc(174px + env(safe-area-inset-bottom));gap:4px;padding:6px;max-width:calc(100vw - 12px);}
+    .selbar{bottom:calc(220px + env(safe-area-inset-bottom));gap:4px;padding:6px;max-width:calc(100vw - 12px);}
     .sel-count{font-size:11px;}
     .sel-colors button{width:20px;height:20px;}
     .selbtn{min-width:27px;height:28px;padding:0 5px;}
     .selbtn.done{padding:0 7px;}
   }
 
-  .top-actions{position:fixed;top:14px;right:12px;z-index:25;display:flex;gap:6px;}
-  .round{
-    width:36px;height:36px;border-radius:50%;border:1px solid rgba(15,23,42,.06);background:var(--bar);
-    color:#4b5563;display:flex;align-items:center;justify-content:center;cursor:pointer;
-    box-shadow:0 6px 18px rgba(15,23,42,.08);backdrop-filter:blur(14px);font-size:15px;font-weight:600;
-    transition:background .15s,transform .08s;
-  }
-  .round:hover{background:#f7f8fa;}
-  .round:active{transform:scale(.94);}
-  .round svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+  /* 顶部不再放工具栏，画布从顶部到底部保持干净 */
 
   /* ---------- 弹层 ---------- */
   .popover{
@@ -377,9 +371,6 @@
   /* ---------- v1.2：纸张、图形、页面总览、专注模式 ---------- */
   .toolbar{max-width:96vw;}
   .pages-pill .page-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
-  .top-actions{gap:6px;}
-  .round.accent{color:var(--accent);}
-  .round.on{background:var(--accent-soft);color:var(--accent);}
 
   .paperbox{width:min(336px,92vw);}
   .papergrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;}
@@ -408,7 +399,7 @@
   .shape-card:hover,.shape-card.sel{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);}
   .shape-card svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;}
 
-  .morebox{width:min(300px,92vw);padding:7px;}
+  .morebox{width:min(300px,92vw);padding:7px;max-height:calc(100vh - 120px);overflow-y:auto;}
   .morebox .import-item svg{stroke:#5b6270;}
   .morebox .import-item:hover svg{stroke:var(--accent);}
   .morebox .import-item.danger b{color:var(--danger);}
@@ -436,17 +427,16 @@
     opacity:.34;transition:opacity .18s,background .18s;backdrop-filter:blur(10px);
   }
   .focus-exit:hover{opacity:1;background:#fff;}
-  body.focus .page-dock,body.focus .selbar,body.focus .top-actions,body.focus .toolbar{opacity:0;pointer-events:none;transform:translateY(6px);}
+  body.focus .page-dock,body.focus .selbar,body.focus .toolbar{opacity:0;pointer-events:none;transform:translateY(6px);}
   body.focus .focus-exit{display:flex;}
   body.focus #penCursor{opacity:.55;}
-  .page-dock,.selbar,.top-actions,.toolbar{transition:opacity .2s ease,transform .2s ease;}
+  .page-dock,.selbar,.toolbar{transition:opacity .2s ease,transform .2s ease;}
 
   .mini.max{left:2.5vw!important;top:2.5vh!important;right:auto!important;bottom:auto!important;width:95vw!important;height:95vh!important;border-radius:16px;}
   .mini.max .mini-size{display:none;}
   .mini.max .mini-head{cursor:default;}
 
   @media (pointer:coarse){
-    .round{width:38px;height:38px;}
     .sw{width:38px;height:38px;}
     .swgrid{grid-template-columns:repeat(6,38px);gap:7px;}
     .mini-head{height:42px;flex-basis:42px;}
@@ -454,9 +444,8 @@
   }
 
   @media (max-width:760px){
-    .top-actions{gap:4px;right:8px;}
-    .top-actions .round{width:34px;height:34px;}
-    .page-dock{right:8px;bottom:calc(92px + env(safe-area-inset-bottom));max-width:calc(100vw - 16px);}
+    .page-dock.left{left:8px;bottom:calc(92px + env(safe-area-inset-bottom));max-width:calc(100vw - 16px);}
+    .page-dock.right{right:8px;bottom:calc(154px + env(safe-area-inset-bottom));max-width:calc(100vw - 16px);}
     .pages-pill .label{min-width:40px;font-size:12px;}
     .pages-pill button{width:42px;height:42px;}
     .selbar{gap:5px;padding:6px 8px;}
@@ -470,8 +459,8 @@
   @media (max-width:640px){
     .tbtn{width:42px;height:42px;}
     .toolbar{bottom:calc(14px + env(safe-area-inset-bottom));gap:3px;padding:6px;}
-    .page-dock{right:10px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:calc(100vw - 20px);}
-    .top-actions{top:12px;right:12px;}
+    .page-dock.left{left:10px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:calc(100vw - 20px);}
+    .page-dock.right{right:10px;bottom:calc(146px + env(safe-area-inset-bottom));max-width:calc(100vw - 20px);}
     .mini{right:10px;width:min(520px,92vw);height:min(360px,54vh);bottom:calc(176px + env(safe-area-inset-bottom));}
     .importbox{width:min(302px,90vw);}
   }
@@ -545,10 +534,9 @@
     .timer-pill{top:62px;}
   }
   @media (max-width:420px){
-    #toast{bottom:calc(174px + env(safe-area-inset-bottom));}
-    .top-actions{right:8px;gap:4px;}
-    .top-actions .round{width:31px;height:31px;}
-    .page-dock{right:8px;bottom:calc(80px + env(safe-area-inset-bottom));max-width:calc(100vw - 16px);}
+    #toast{bottom:calc(220px + env(safe-area-inset-bottom));}
+    .page-dock.left{left:8px;bottom:calc(80px + env(safe-area-inset-bottom));max-width:calc(100vw - 16px);}
+    .page-dock.right{right:8px;bottom:calc(142px + env(safe-area-inset-bottom));max-width:calc(100vw - 16px);}
     .pages-pill{padding:6px;gap:1px;}
     .pages-pill button{width:42px;height:42px;}
     .pages-pill .label{min-width:34px;font-size:11.5px;}
@@ -560,8 +548,6 @@
     .selbtn{min-width:24px;padding:0 4px;font-size:11.5px;}
   }
   @media (max-width:340px){
-    #helpBtn{display:none;}
-    .top-actions .round{width:30px;height:30px;}
     .pages-pill .label{min-width:30px;}
   }
   @media (max-width:640px){
@@ -666,8 +652,21 @@
 <canvas id="live"></canvas>
 <div id="penCursor"></div>
 
-<div class="page-dock">
-<div class="pages-pill" aria-label="翻页与页面总览">
+<div class="page-dock left">
+<div class="pages-pill" aria-label="左下角翻页与页面总览">
+  <button id="prevPageL" title="上一页 (PageUp)" aria-label="上一页">‹</button>
+  <div class="label" id="pageLabelL">1 / 1</div>
+  <button id="nextPageL" title="下一页 (PageDown)" aria-label="下一页">›</button>
+  <div class="vline"></div>
+  <button class="page-btn" id="pageBtnL" title="页面总览 (P)" aria-label="页面总览">
+    <svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1.2"/><rect x="13" y="4" width="7" height="7" rx="1.2"/><rect x="4" y="13" width="7" height="7" rx="1.2"/><rect x="13" y="13" width="7" height="7" rx="1.2"/></svg>
+  </button>
+  <button id="addPageL" title="新建一页" aria-label="新建一页">＋</button>
+</div>
+</div>
+
+<div class="page-dock right">
+<div class="pages-pill" aria-label="右下角翻页与页面总览">
   <button id="prevPage" title="上一页 (PageUp)" aria-label="上一页">‹</button>
   <div class="label" id="pageLabel">1 / 1</div>
   <button id="nextPage" title="下一页 (PageDown)" aria-label="下一页">›</button>
@@ -696,18 +695,7 @@
   <button class="selbtn done" id="selDone" title="完成圈选 (Esc)">完成</button>
 </div>
 
-<div class="top-actions">
-  <button class="round" id="shotBtn" title="截屏批注（把当前屏幕铺成底图）">
-    <svg viewBox="0 0 24 24"><rect x="3.2" y="4.6" width="17.6" height="12.2" rx="2"/><path d="M8.5 20h7M12 16.8V20"/></svg>
-  </button>
-  <button class="round" id="paperBtn" title="纸张 / 背景">
-    <svg viewBox="0 0 24 24"><path d="M4 7.5l8-4 8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16.5l8 4 8-4"/></svg>
-  </button>
-  <button class="round" id="focusBtn" title="专注模式 (H)">
-    <svg viewBox="0 0 24 24"><path d="M3 12s3.4-6 9-6 9 6 9 6-3.4 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.6"/></svg>
-  </button>
-  <button class="round" id="helpBtn" title="帮助与快捷键 (?)">?</button>
-</div>
+
 
 <div class="timer-pill" id="timerPill" hidden>
   <span class="tp-dot"></span>
@@ -884,6 +872,14 @@
   <button class="import-item" id="moreHelpBtn">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.2a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.8"/><circle cx="12" cy="16.7" r="1" fill="currentColor" stroke="none"/></svg>
     <div><b>帮助与快捷键</b><span>查看功能说明和键盘操作</span></div>
+  </button>
+  <button class="import-item" id="morePaperBtn">
+    <svg viewBox="0 0 24 24"><path d="M4 7.5l8-4 8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16.5l8 4 8-4"/></svg>
+    <div><b>纸张 / 背景</b><span>白板、米黄、黑板、方格、横线、五线谱</span></div>
+  </button>
+  <button class="import-item" id="moreFocusBtn">
+    <svg viewBox="0 0 24 24"><path d="M3 12s3.4-6 9-6 9 6 9 6-3.4 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.6"/></svg>
+    <div><b>专注模式</b><span>隐藏所有控件，只留板书（H）</span></div>
   </button>
   <button class="import-item" id="moreShotBtn">
     <svg viewBox="0 0 24 24"><rect x="3.2" y="4.6" width="17.6" height="12.2" rx="2"/><path d="M8.5 20h7M12 16.8V20"/></svg>
@@ -4252,11 +4248,11 @@
     morePop.classList.add('open');
   }
 
-  document.getElementById('paperBtn').addEventListener('click', function (e) {
+  document.getElementById('morePaperBtn').addEventListener('click', function (e) {
     e.stopPropagation();
-    var open = paperPop.classList.contains('open');
     closePops();
-    if (!open) { renderPaperGrid(); paperPop.classList.add('open'); }
+    renderPaperGrid();
+    paperPop.classList.add('open');
   });
 
   document.getElementById('moreBtn').addEventListener('click', function (e) {
@@ -4316,7 +4312,6 @@
     }
   }
 
-  document.getElementById('shotBtn').addEventListener('click', shotScreen);
   document.getElementById('moreShotBtn').addEventListener('click', shotScreen);
   document.getElementById('screenPenBtn').addEventListener('click', function () {
     closePops();
@@ -4508,16 +4503,18 @@
     });
   }
 
-  document.getElementById('pageBtn').addEventListener('click', showPages);
-
   /* ---------------- 专注模式 ---------------- */
 
   function setFocus(on) {
     document.body.classList.toggle('focus', !!on);
-    if (on) toast('专注模式：按 H 或右上角按钮退出');
+    if (on) toast('专注模式：按 H 或 Esc 退出');
+    else toast('已退出专注模式');
   }
 
-  document.getElementById('focusBtn').addEventListener('click', function () { setFocus(true); });
+  document.getElementById('moreFocusBtn').addEventListener('click', function () {
+    closePops();
+    setFocus(true);
+  });
   document.getElementById('focusExit').addEventListener('click', function () { setFocus(false); });
 
   /* ---------------- 板中板 ---------------- */
@@ -5006,8 +5003,11 @@
   /* ---------------- 界面状态 ---------------- */
 
   var elPageLabel = document.getElementById('pageLabel');
+  var elPageLabelL = document.getElementById('pageLabelL');
   var elPrev = document.getElementById('prevPage');
+  var elPrevL = document.getElementById('prevPageL');
   var elNext = document.getElementById('nextPage');
+  var elNextL = document.getElementById('nextPageL');
   var elUndo = document.getElementById('undoBtn');
   var elRedo = document.getElementById('redoBtn');
   var elSwatch = document.getElementById('swatch');
@@ -5017,9 +5017,11 @@
   var elSizePreview = document.getElementById('sizePreview');
 
   function syncUI() {
-    elPageLabel.textContent = (S.page + 1) + ' / ' + S.pages.length;
-    elPrev.disabled = S.page <= 0;
-    elNext.disabled = S.page >= S.pages.length - 1;
+    var pageText = (S.page + 1) + ' / ' + S.pages.length;
+    elPageLabel.textContent = pageText;
+    elPageLabelL.textContent = pageText;
+    elPrev.disabled = elPrevL.disabled = S.page <= 0;
+    elNext.disabled = elNextL.disabled = S.page >= S.pages.length - 1;
     syncZoomUI();
 
     var page = S.pages[S.page];
@@ -5820,11 +5822,16 @@
 
   timerPill.addEventListener('click', function (e) { e.stopPropagation(); });
 
-  /* ---------------- 右下角翻页 / 顶部按钮 ---------------- */
+  /* ---------------- 左下 / 右下翻页 ---------------- */
 
   document.getElementById('prevPage').addEventListener('click', function () { gotoPage(S.page - 1); });
+  document.getElementById('prevPageL').addEventListener('click', function () { gotoPage(S.page - 1); });
   document.getElementById('nextPage').addEventListener('click', function () { gotoPage(S.page + 1); });
+  document.getElementById('nextPageL').addEventListener('click', function () { gotoPage(S.page + 1); });
   document.getElementById('addPage').addEventListener('click', addPage);
+  document.getElementById('addPageL').addEventListener('click', addPage);
+  document.getElementById('pageBtn').addEventListener('click', showPages);
+  document.getElementById('pageBtnL').addEventListener('click', showPages);
   document.getElementById('undoBtn').addEventListener('click', undo);
   document.getElementById('redoBtn').addEventListener('click', redo);
   document.getElementById('exportBtn').addEventListener('click', exportPNG);
@@ -5925,9 +5932,9 @@
       ['撤销 / 重做', '<kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd>'],
       ['调粗 / 调细', '<kbd>[</kbd> / <kbd>]</kbd>'],
       ['上一页 / 下一页', '<kbd>PageUp</kbd> / <kbd>PageDown</kbd>'],
-      ['页面总览', '<kbd>P</kbd>'],
+      ['翻页 / 页面总览', '左下角或右下角两组按钮；<kbd>PageUp</kbd> / <kbd>PageDown</kbd>；<kbd>P</kbd> 总览'],
       ['无限画布', '双指拖动 / 捏合；<kbd>Ctrl</kbd>+滚轮缩放；<kbd>0</kbd> 复位'],
-      ['专注模式', '<kbd>H</kbd>'],
+      ['专注模式', '底部「更多」→ 专注模式；<kbd>H</kbd>；<kbd>Esc</kbd> 退出'],
       ['导出当前页', '<kbd>Ctrl</kbd>+<kbd>S</kbd>'],
       ['全屏', '启动自动全屏；<kbd>F</kbd> 切换'],
       ['关闭弹层 / 退出专注', '<kbd>Esc</kbd>']
@@ -5940,18 +5947,18 @@
     closePops();
     showDialog({
       title: 'ClassBoard 课堂白板',
-      sub: 'v2.4 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：删除全屏按钮，启动自动全屏；屏幕批注移到底部工具栏；翻页按键与工具栏按钮同尺寸，底部控制整体收紧；保留双指平移缩放、圈选、无限画布、函数图像、板中板带图、压感开关与多类型文件导入。',
+      sub: 'v2.5 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：删除顶部工具栏；左下角新增一组翻页按钮，与右下角完全同尺寸、同功能；纸张与专注模式收进底部「更多」；保留双指平移缩放、圈选、无限画布、函数图像、板中板带图、压感开关与多类型文件导入。',
       rows: helpRows() +
         '<div class="row"><span>图形</span><span>选图形后拖动画出，按住 <kbd>Shift</kbd> 画正</span></div>' +
         '<div class="row"><span>函数图像</span><span><kbd>5</kbd> 打开面板；输入 2x+1、x^2、sin(x) 等，最多三条；拖动移动、右下角缩放</span></div>' +
-        '<div class="row"><span>页面总览</span><span>右下角四格按钮；可复制、删除、跳转</span></div>' +
+        '<div class="row"><span>页面总览</span><span>左下角或右下角四格按钮；可复制、删除、跳转</span></div>' +
         '<div class="row"><span>无限画布</span><span>双指拖动平移、捏合缩放；<kbd>Ctrl</kbd>+滚轮缩放，按 <kbd>0</kbd> 回到原点</span></div>' +
-        '<div class="row"><span>纸张 / 背景</span><span>右上角图层按钮：白板 / 米黄 / 墨黑 / 墨绿 / 深灰 / 方格 / 横线 / 五线谱</span></div>' +
+        '<div class="row"><span>纸张 / 背景</span><span>底部「更多」→ 纸张 / 背景：白板 / 米黄 / 墨黑 / 墨绿 / 深灰 / 方格 / 横线 / 五线谱</span></div>' +
         '<div class="row"><span>颜色深浅</span><span>调色板底部滑块或「深墨 / 稍深 / 标准 / 稍浅 / 淡」档位</span></div>' +
         '<div class="row"><span>圈选</span><span><kbd>6</kbd> 后在画面上圈一圈；改色、拖角缩放、顶部圆点旋转，选中后内部可拖动</span></div>' +
         '<div class="row"><span>课堂计时器</span><span>底部时钟按钮或 <kbd>T</kbd>；支持倒计时、秒表与暂停</span></div>' +
         '<div class="row"><span>屏幕批注</span><span>底部工具栏显示器 + 笔按钮，或 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>A</kbd> 开始 / 结束；需用 ClassBoard.exe 启动</span></div>' +
-        '<div class="row"><span>截屏批注</span><span>右上角显示器按钮，允许屏幕共享后截成底图</span></div>' +
+        '<div class="row"><span>截屏批注</span><span>底部「更多」→ 截屏批注，允许屏幕共享后截成底图</span></div>' +
         '<div class="row"><span>粘贴截图</span><span><kbd>Win</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> 截图后按 <kbd>Ctrl</kbd>+<kbd>V</kbd></span></div>' +
         '<div class="row"><span>工程文件</span><span>底部「更多」→ 保存 / 打开 .board</span></div>' +
         '<div class="row"><span>导入文件</span><span>底部图片按钮：图片可多选；PDF 先显示第 1 页；Word / 文本自动排版。也可把文件直接拖进白板</span></div>' +
@@ -5975,7 +5982,6 @@
     });
   }
 
-  document.getElementById('helpBtn').addEventListener('click', showHelp);
 
   /* ---------------- 笔尖光标 ---------------- */
 
