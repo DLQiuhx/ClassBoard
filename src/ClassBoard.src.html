@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#ffffff" />
-<title>ClassBoard v2.5.4 · 课堂白板</title>
+<title>ClassBoard v2.5.5 · 课堂白板</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232c6bed'/%3E%3Cpath d='M9 22l2-6 8-8 4 4-8 8-6 2z' fill='white'/%3E%3C/svg%3E">
 <style>
   :root{
@@ -50,6 +50,11 @@
   .tbtn.on{background:var(--accent-soft);color:var(--accent);box-shadow:inset 0 0 0 1.5px rgba(44,107,237,.16);}
   .tbtn.on svg{stroke-width:1.9;}
   .tbtn:disabled{opacity:.32;cursor:default;background:transparent;}
+  .tbtn .upddot{
+    position:absolute;top:8px;right:9px;width:7px;height:7px;border-radius:50%;
+    background:#e5484d;box-shadow:0 0 0 1.5px var(--bar);display:none;
+  }
+  .tbtn.hasupd .upddot{display:block;}
   .tbtn .swatch{
     width:20px;height:20px;border-radius:50%;border:2px solid #fff;
     box-shadow:0 0 0 1.5px rgba(15,23,42,.16), inset 0 0 0 1px rgba(0,0,0,.04);
@@ -177,7 +182,7 @@
   /* ---------- v1.5：笔锋开关 / 橡皮档位 ---------- */
   .penrow{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--muted);}
   .penrow em{margin-left:auto;font-style:normal;font-size:11px;color:#a0a6b0;}
-  .mini-switch{position:relative;width:38px;height:22px;flex:0 0 auto;cursor:pointer;}
+  .mini-switch{position:relative;display:inline-block;vertical-align:middle;width:38px;height:22px;flex:0 0 auto;cursor:pointer;}
   .mini-switch input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;}
   .mini-switch i{
     position:absolute;inset:0;border-radius:999px;background:#e3e6ec;transition:background .16s;
@@ -304,7 +309,7 @@
   .dialog .rows{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;flex:1 1 auto;min-height:0;overflow:auto;padding-right:2px;}
   .row{display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:13px;color:#3f4650;}
   .row span:first-child{flex:0 0 auto;white-space:nowrap;}
-  .row span:last-child{color:var(--muted);text-align:right;}
+  .row span:last-child{color:var(--muted);text-align:right;min-width:0;overflow-wrap:anywhere;}
   kbd{
     font-family:inherit;font-size:11.5px;background:#f4f5f7;border:1px solid #e3e5ea;border-bottom-width:2px;
     border-radius:5px;padding:2px 6px;color:#4b5563;white-space:nowrap;
@@ -414,6 +419,20 @@
   .morebox .import-item:hover svg{stroke:var(--accent);}
   .morebox .import-item.danger b{color:var(--danger);}
   .morebox .import-item.danger svg{stroke:var(--danger);}
+  .updnote{
+    margin:0 3px 6px;padding:9px 10px;border-radius:10px;border:1px solid #cfe0ff;
+    background:linear-gradient(180deg,#f3f8ff,#eef4ff);color:#1f2328;
+  }
+  .updnote[hidden]{display:none;}
+  .updnote b{display:block;font-size:12px;color:var(--accent);margin-bottom:2px;}
+  .updnote p{margin:0;font-size:11.5px;color:#5b6270;line-height:1.5;}
+  .updnote .updacts{display:flex;gap:6px;margin-top:7px;}
+  .updnote button{
+    flex:1;height:26px;border-radius:7px;border:1px solid #cfe0ff;background:#fff;color:var(--accent);
+    font-size:11.5px;font-family:inherit;cursor:pointer;
+  }
+  .updnote button.go{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;}
+  .updnote button:hover{filter:brightness(.98);}
 
   .dialog.wide{width:min(920px,94vw);}
   .pagegrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;max-height:56vh;overflow:auto;padding:3px;}
@@ -779,6 +798,7 @@
   <div class="divider"></div>
   <button class="tbtn" id="moreBtn" title="更多功能">
     <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>
+    <span class="upddot" id="moreDot"></span>
   </button>
 </div>
 
@@ -869,6 +889,14 @@
 </div>
 
 <div class="popover morebox" id="morePop">
+  <div class="updnote" id="updNote" hidden>
+    <b>发现新版本 <span id="updNoteVer"></span></b>
+    <p id="updNoteText"></p>
+    <div class="updacts">
+      <button class="go" id="updNoteGo">前往下载</button>
+      <button id="updNoteLater">本次忽略</button>
+    </div>
+  </div>
   <button class="import-item" id="saveBoardBtn">
     <svg viewBox="0 0 24 24"><path d="M5 3.8h11l3 3V20H5z"/><path d="M8 3.8v6h8v-6"/><path d="M8 20v-6h8v6"/></svg>
     <div><b>保存工程</b><span>导出 .board 文件，换电脑也能继续改</span></div>
@@ -880,6 +908,10 @@
   <button class="import-item" id="moreHelpBtn">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.2a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.8"/><circle cx="12" cy="16.7" r="1" fill="currentColor" stroke="none"/></svg>
     <div><b>帮助与快捷键</b><span>查看功能说明和键盘操作</span></div>
+  </button>
+  <button class="import-item" id="moreUpdateBtn">
+    <svg viewBox="0 0 24 24"><path d="M20.4 12a8.4 8.4 0 1 1-2.6-6.1"/><path d="M20.6 4.2v4.4h-4.4"/><path d="M12 8.2v4.4l3 1.8"/></svg>
+    <div><b>检查更新</b><span id="moreUpdateSub">当前 v2.5.5</span></div>
   </button>
   <button class="import-item" id="morePaperBtn">
     <svg viewBox="0 0 24 24"><path d="M4 7.5l8-4 8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16.5l8 4 8-4"/></svg>
@@ -6251,6 +6283,219 @@
     });
   });
 
+  /* ---------------- 在线配置与更新 ---------------- */
+
+  var APP_VER = '2.5.5';
+  var UPDATE_KEY = 'classboard.update.v1';
+  var UPDATE_PAGE = 'https://github.com/DLQiuhx/ClassBoard/releases/latest';
+  var UPDATE_SOURCES = [
+    'https://raw.githubusercontent.com/DLQiuhx/ClassBoard/main/version.json',
+    'https://cdn.jsdelivr.net/gh/DLQiuhx/ClassBoard@main/version.json'
+  ];
+  var UPD_INTERVAL = 12 * 3600 * 1000;
+  var upd = readUpd();
+
+  function readUpd() {
+    try {
+      var o = JSON.parse(localStorage.getItem(UPDATE_KEY) || '{}');
+      return (o && typeof o === 'object') ? o : {};
+    } catch (e) { return {}; }
+  }
+
+  function writeUpd() {
+    try { localStorage.setItem(UPDATE_KEY, JSON.stringify(upd)); } catch (e) {}
+  }
+
+  function verNum(v) {
+    return String(v || '0').split('.').map(function (x) { return parseInt(x, 10) || 0; });
+  }
+
+  function verCmp(a, b) {
+    var x = verNum(a), y = verNum(b);
+    for (var i = 0; i < 3; i++) {
+      var d = (x[i] || 0) - (y[i] || 0);
+      if (d) return d > 0 ? 1 : -1;
+    }
+    return 0;
+  }
+
+  function fetchConfig(timeout) {
+    var i = 0;
+    function next() {
+      if (i >= UPDATE_SOURCES.length) return Promise.resolve(null);
+      var base = UPDATE_SOURCES[i++];
+      var url = base + (base.indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+      return fetchOne(url, timeout).then(function (cfg) { return cfg || next(); });
+    }
+    function fetchOne(url, ms) {
+      return new Promise(function (resolve) {
+        var done = false, ctl = null, timer = 0;
+        function finish(v) { if (done) return; done = true; clearTimeout(timer); resolve(v); }
+        timer = setTimeout(function () {
+          try { if (ctl) ctl.abort(); } catch (e) {}
+          finish(null);
+        }, ms || 6000);
+        try {
+          ctl = ('AbortController' in window) ? new AbortController() : null;
+          fetch(url, { cache: 'no-store', signal: ctl ? ctl.signal : undefined }).then(function (r) {
+            if (!r.ok) throw new Error('http ' + r.status);
+            return r.json();
+          }).then(function (j) {
+            finish((j && (j.latest || j.version)) ? j : null);
+          }).catch(function () { finish(null); });
+        } catch (e) { finish(null); }
+      });
+    }
+    return next();
+  }
+
+  function updAutoOn() { return upd.auto !== false; }
+
+  function updSubText() {
+    var el = document.getElementById('moreUpdateSub');
+    if (!el) return;
+    el.textContent = '当前 v' + APP_VER + ' · ' + (updAutoOn() ? '启动时自动检查' : '自动检查已关闭');
+  }
+
+  function updDot(on) {
+    var b = document.getElementById('moreBtn');
+    if (b) b.classList.toggle('hasupd', !!on);
+  }
+
+  function updNoteShow(cfg) {
+    var note = document.getElementById('updNote');
+    if (!note) return;
+    document.getElementById('updNoteVer').textContent = 'v' + cfg.latest;
+    document.getElementById('updNoteText').textContent =
+      (cfg.note || (cfg.notes && cfg.notes[0]) || '有新版本可用，建议更新后再上课。');
+    note.hidden = false;
+    updDot(true);
+  }
+
+  function updNoteHide() {
+    var note = document.getElementById('updNote');
+    if (note) note.hidden = true;
+    updDot(false);
+  }
+
+  function openUpdatePage(url) {
+    var u = url || (upd.cfg && upd.cfg.url) || UPDATE_PAGE;
+    try { window.open(u, '_blank', 'noopener'); }
+    catch (e) { toast('请手动打开：' + u); }
+  }
+
+  function toggleUpdAuto() {
+    upd.auto = !updAutoOn();
+    writeUpd();
+    updSubText();
+    toast(upd.auto ? '已开启自动检查更新' : '已关闭自动检查更新');
+  }
+
+  function openUpdateDialog(cfg) {
+    var notes = (cfg.notes && cfg.notes.length) ? cfg.notes : (cfg.note ? [cfg.note] : []);
+    var rows =
+      '<div class="row"><span>当前版本</span><span>v' + APP_VER + '</span></div>' +
+      '<div class="row"><span>最新版本</span><span>v' + cfg.latest + (cfg.date ? '（' + cfg.date + '）' : '') + '</span></div>' +
+      (notes.length ? '<div class="row"><span>更新内容</span><span>' + notes.map(function (n) {
+        return '· ' + String(n).replace(/[<>&]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]; });
+      }).join('<br>') + '</span></div>' : '') +
+      '<div class="row"><span>启动时自动检查</span><span><label class="mini-switch"><input type="checkbox" id="updAutoToggle"' +
+      (updAutoOn() ? ' checked' : '') + ' /><i></i></label></span></div>' +
+      '<div class="row"><span>下载地址</span><span style="font-size:11px;line-height:1.5">' + ((cfg.url || UPDATE_PAGE).replace(/[<>&]/g, '').replace(/^https?:\/\//, '')) + '</span></div>';
+    showDialog({
+      title: '发现新版本 v' + cfg.latest,
+      sub: 'ClassBoard 可以通过在线配置检查更新；不联网时白板照常使用，不影响上课。',
+      rows: rows,
+      okText: '前往下载',
+      onOk: function () { openUpdatePage(cfg.url); },
+      onOpen: function () {
+        var t = document.getElementById('updAutoToggle');
+        if (t) t.addEventListener('change', toggleUpdAuto);
+      }
+    });
+  }
+
+  function checkUpdate(manual) {
+    if (manual) toast('正在检查更新…');
+    return fetchConfig(7000).then(function (cfg) {
+      upd.last = Date.now();
+      if (!cfg) {
+        writeUpd();
+        updSubText();
+        if (manual) {
+          showDialog({
+            title: '检查更新',
+            sub: '当前版本 v' + APP_VER,
+            rows:
+              '<div class="row"><span>结果</span><span>连接更新服务器失败。离线时白板照常可用，可稍后再试。</span></div>' +
+              '<div class="row"><span>手动下载</span><span style="font-size:11px;line-height:1.5">' + UPDATE_PAGE.replace(/^https?:\/\//, '') + '</span></div>' +
+              '<div class="row"><span>启动时自动检查</span><span><label class="mini-switch"><input type="checkbox" id="updAutoToggle"' +
+              (updAutoOn() ? ' checked' : '') + ' /><i></i></label></span></div>',
+            okText: '打开下载页',
+            onOk: function () { openUpdatePage(); },
+            onOpen: function () {
+              var t = document.getElementById('updAutoToggle');
+              if (t) t.addEventListener('change', toggleUpdAuto);
+            }
+          });
+        }
+        return null;
+      }
+      upd.cfg = {
+        latest: cfg.latest || cfg.version,
+        notes: cfg.notes || (cfg.note ? [cfg.note] : []),
+        note: cfg.note || '',
+        url: cfg.url || UPDATE_PAGE,
+        date: cfg.date || ''
+      };
+      writeUpd();
+      updSubText();
+      if (verCmp(upd.cfg.latest, APP_VER) > 0) {
+        if (upd.ignored !== upd.cfg.latest) updNoteShow(upd.cfg);
+        if (manual) openUpdateDialog(upd.cfg);
+      } else {
+        updNoteHide();
+        if (manual) {
+          showDialog({
+            title: '已是最新版本',
+            sub: '当前 v' + APP_VER + '，没有检测到更新的版本。',
+            rows: '<div class="row"><span>上次检查</span><span>' + new Date(upd.last).toLocaleString() + '</span></div>',
+            onOpen: null
+          });
+        }
+      }
+      return upd.cfg;
+    });
+  }
+
+  function updAutoTick() {
+    updSubText();
+    if (!updAutoOn()) return;
+    var newer = upd.cfg && verCmp(upd.cfg.latest, APP_VER) > 0;
+    if (newer && upd.ignored !== upd.cfg.latest) updNoteShow(upd.cfg);
+    if (newer) return;
+    if (Date.now() - (upd.last || 0) < UPD_INTERVAL) return;
+    checkUpdate(false);
+  }
+
+  document.getElementById('moreUpdateBtn').addEventListener('click', function (e) {
+    e.stopPropagation();
+    closePops();
+    checkUpdate(true);
+  });
+  document.getElementById('updNoteGo').addEventListener('click', function (e) {
+    e.stopPropagation();
+    openUpdatePage(upd.cfg && upd.cfg.url);
+  });
+  document.getElementById('updNoteLater').addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (upd.cfg) { upd.ignored = upd.cfg.latest; writeUpd(); }
+    updNoteHide();
+    toast('已忽略该版本，下个新版本再提醒');
+  });
+
+  setTimeout(updAutoTick, 2500);
+
   /* ---------------- 提示 ---------------- */
 
   var toastEl = document.getElementById('toast');
@@ -6331,7 +6576,7 @@
     closePops();
     showDialog({
       title: 'ClassBoard 课堂白板',
-      sub: 'v2.5.4 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：圈选换成更清楚的套索图标，书写改为增量补画（长句不再整条重描）、圈选判定按高度分桶加速，提示条不再压住选中条；保留实际范围橡皮光标、自由圈选、顶部旋转图标、双翻页与无限画布。',
+      sub: 'v2.5.5 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：新增在线配置与更新检查（更多 → 检查更新），课下自动查新、发现新版本在「更多」里提示并给下载入口；离线照常使用。保留套索圈选、增量书写、函数图像与板中板、双翻页与无限画布。',
       rows: helpRows() +
         '<div class="row"><span>图形</span><span>选图形后拖动画出，按住 <kbd>Shift</kbd> 画正</span></div>' +
         '<div class="row"><span>函数图像</span><span><kbd>5</kbd> 打开面板；输入 2x+1、x^2、sin(x) 等，最多三条；拖动移动、右下角缩放</span></div>' +
