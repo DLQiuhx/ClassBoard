@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#ffffff" />
-<title>ClassBoard v2.5.5 · 课堂白板</title>
+<title>ClassBoard v2.6.0 · 课堂白板</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232c6bed'/%3E%3Cpath d='M9 22l2-6 8-8 4 4-8 8-6 2z' fill='white'/%3E%3C/svg%3E">
 <style>
   :root{
@@ -786,7 +786,7 @@
   <button class="tbtn" id="miniBtn" title="板中板">
     <svg viewBox="0 0 24 24"><rect x="3.2" y="5.2" width="12.2" height="9.2" rx="1.8"/><rect x="9.4" y="10.3" width="11.4" height="8.5" rx="1.8"/></svg>
   </button>
-  <button class="tbtn" id="screenPenBtn" title="屏幕批注 (Ctrl+Alt+A)">
+  <button class="tbtn" id="screenPenBtn" title="截屏批注：把当前屏幕画面截进白板再圈画">
     <svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M9 20h6M12 16.5V20"/><path d="M14.6 12.4l2.9-2.9a1.2 1.2 0 0 0 0-1.7l-.7-.7a1.2 1.2 0 0 0-1.7 0l-2.9 2.9"/></svg>
   </button>
 
@@ -911,7 +911,7 @@
   </button>
   <button class="import-item" id="moreUpdateBtn">
     <svg viewBox="0 0 24 24"><path d="M20.4 12a8.4 8.4 0 1 1-2.6-6.1"/><path d="M20.6 4.2v4.4h-4.4"/><path d="M12 8.2v4.4l3 1.8"/></svg>
-    <div><b>检查更新</b><span id="moreUpdateSub">当前 v2.5.5</span></div>
+    <div><b>检查更新</b><span id="moreUpdateSub">当前 v2.6.0</span></div>
   </button>
   <button class="import-item" id="morePaperBtn">
     <svg viewBox="0 0 24 24"><path d="M4 7.5l8-4 8 4-8 4-8-4z"/><path d="M4 12l8 4 8-4"/><path d="M4 16.5l8 4 8-4"/></svg>
@@ -4731,16 +4731,7 @@
   document.getElementById('moreShotBtn').addEventListener('click', shotScreen);
   document.getElementById('screenPenBtn').addEventListener('click', function () {
     closePops();
-    showDialog({
-      title: '屏幕批注',
-      sub: '屏幕批注由 ClassBoard.exe 在后台常驻，不写入白板，也不会修改 PPT、网页或桌面本身。',
-      rows:
-        '<div class="row"><span>开始 / 结束</span><span><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>A</kbd>，或双击右下角托盘图标</span></div>' +
-        '<div class="row"><span>批注范围</span><span>覆盖在 PPT、网页、视频和桌面之上，可直接用笔或鼠标圈画</span></div>' +
-        '<div class="row"><span>浮动工具条</span><span>5 种颜色、3 档粗细、橡皮、撤销、清空、保存 PNG、关闭批注</span></div>' +
-        '<div class="row"><span>退出白板后</span><span>托盘图标仍在，随时按快捷键继续批注；托盘右键可退出</span></div>' +
-        '<div class="row"><span>适用版本</span><span>仅 Windows 版 ClassBoard.exe；绿色版（纯 HTML）不支持</span></div>'
-    });
+    shotScreen();
   });
 
 
@@ -6285,7 +6276,7 @@
 
   /* ---------------- 在线配置与更新 ---------------- */
 
-  var APP_VER = '2.5.5';
+  var APP_VER = '2.6.0';
   var UPDATE_KEY = 'classboard.update.v1';
   var UPDATE_PAGE = 'https://github.com/DLQiuhx/ClassBoard/releases/latest';
   var UPDATE_SOURCES = [
@@ -6565,7 +6556,7 @@
       ['无限画布', '双指拖动 / 捏合；<kbd>Ctrl</kbd>+滚轮缩放；<kbd>0</kbd> 复位'],
       ['专注模式', '底部「更多」→ 专注模式；<kbd>H</kbd>；<kbd>Esc</kbd> 退出'],
       ['导出当前页', '<kbd>Ctrl</kbd>+<kbd>S</kbd>'],
-      ['全屏', '启动自动全屏；<kbd>F</kbd> 切换'],
+      ['全屏', '<kbd>F</kbd> 或 <kbd>F11</kbd> 切换；浏览器不允许网页自动全屏，首次触碰屏幕后会自动补一次'],
       ['关闭弹层 / 退出专注', '<kbd>Esc</kbd>']
     ].map(function (r) {
       return '<div class="row"><span>' + r[0] + '</span><span>' + r[1] + '</span></div>';
@@ -6576,7 +6567,7 @@
     closePops();
     showDialog({
       title: 'ClassBoard 课堂白板',
-      sub: 'v2.5.5 单文件网页版 · 面向 Windows 10/11 触控一体机与手写笔：新增在线配置与更新检查（更多 → 检查更新），课下自动查新、发现新版本在「更多」里提示并给下载入口；离线照常使用。保留套索圈选、增量书写、函数图像与板中板、双翻页与无限画布。',
+      sub: 'v2.6.0 单文件网页版 · 一个 HTML 文件，浏览器打开即用，不需要任何启动器或安装包。面向 Windows 10/11 触控一体机与手写笔：增量书写、套索圈选、函数图像与板中板、双翻页与无限画布；「更多」里可检查更新。',
       rows: helpRows() +
         '<div class="row"><span>图形</span><span>选图形后拖动画出，按住 <kbd>Shift</kbd> 画正</span></div>' +
         '<div class="row"><span>函数图像</span><span><kbd>5</kbd> 打开面板；输入 2x+1、x^2、sin(x) 等，最多三条；拖动移动、右下角缩放</span></div>' +
@@ -6586,7 +6577,7 @@
         '<div class="row"><span>颜色深浅</span><span>调色板底部滑块或「深墨 / 稍深 / 标准 / 稍浅 / 淡」档位</span></div>' +
         '<div class="row"><span>圈选</span><span><kbd>6</kbd> 后像用笔一样自由圈画；改色、拖角缩放，拖顶部旋转图标可旋转，选中后内部可拖动</span></div>' +
         '<div class="row"><span>课堂计时器</span><span>底部时钟按钮或 <kbd>T</kbd>；支持倒计时、秒表与暂停</span></div>' +
-        '<div class="row"><span>屏幕批注</span><span>底部工具栏显示器 + 笔按钮，或 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>A</kbd> 开始 / 结束；需用 ClassBoard.exe 启动</span></div>' +
+        '<div class="row"><span>截屏批注</span><span>底部工具栏显示器按钮，或「更多」→ 截屏批注：允许屏幕共享后把当前画面（PPT、网页、别的软件）截成底图，再直接圈画</span></div>' +
         '<div class="row"><span>截屏批注</span><span>底部「更多」→ 截屏批注，允许屏幕共享后截成底图</span></div>' +
         '<div class="row"><span>粘贴截图</span><span><kbd>Win</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> 截图后按 <kbd>Ctrl</kbd>+<kbd>V</kbd></span></div>' +
         '<div class="row"><span>工程文件</span><span>底部「更多」→ 保存 / 打开 .board</span></div>' +
@@ -6749,7 +6740,7 @@
 
   function enterFullscreenQuietly() {
     if (document.fullscreenElement || !document.fullscreenEnabled) return;
-    // exe / bat 已用 --start-fullscreen 启动时，窗口本身就覆盖屏幕，不再重复调用
+    // 已经是全屏（F11 / 应用窗口）时不再请求
     if (window.innerWidth >= screen.availWidth - 2 && window.innerHeight >= screen.availHeight - 2) return;
     try {
       var p = document.documentElement.requestFullscreen({ navigationUI: 'hide' });
@@ -6761,6 +6752,13 @@
   setTimeout(enterFullscreenQuietly, 120);
   document.addEventListener('click', enterFullscreenQuietly, { once: true, capture: true });
   document.addEventListener('keydown', enterFullscreenQuietly, { once: true });
+
+  // 纯网页版：浏览器不允许脚本自动全屏，首次手势后补一次；仍非全屏就提示一次
+  setTimeout(function () {
+    if (!document.fullscreenElement && !(document.webkitFullscreenElement)) {
+      toast('按 F 或 F11 进入全屏');
+    }
+  }, 1600);
 
   /* ---------------- 杂项 ---------------- */
 

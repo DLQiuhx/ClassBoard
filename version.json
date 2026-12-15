@@ -1,11 +1,11 @@
 {
   "app": "ClassBoard",
-  "latest": "2.5.5",
-  "date": "2026-12-15",
+  "latest": "2.6.0",
+  "date": "2026-12-16",
   "notes": [
-    "新增在线配置与更新检查：更多 → 检查更新",
-    "启动后静默查新（每 12 小时最多一次），发现新版本在「更多」里提示，可一键前往下载",
-    "更新弹窗可关闭自动检查；离线完全静默，不影响书写和上课"
+    "去掉 exe 启动器：包里只剩一个 HTML，浏览器打开即用",
+    "全屏改为按 F / F11，首次触碰页面自动补一次",
+    "系统级屏幕批注改为「截屏批注」：把画面截进白板再圈画"
   ],
-  "url": "https://github.com/DLQiuhx/ClassBoard/releases/tag/v2.5.5"
+  "url": "https://github.com/DLQiuhx/ClassBoard/releases/tag/v2.6.0"
 }
