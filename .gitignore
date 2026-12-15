@@ -1,5 +1,5 @@
-# dist 里是可执行产物，源码构建后生成
-dist/*.exe
+# dist 里是可执行产物，源码构建后生成，不入库；发布走 Releases
+dist/
 
 # PDF.js 二进制不入库（体积大，且有各自许可证），见 pdfjs/README.md
 pdfjs/*.min.js

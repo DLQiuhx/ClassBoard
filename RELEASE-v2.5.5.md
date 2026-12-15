@@ -23,14 +23,14 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| `ClassBoard-v2.5.5-Win10x64.zip` | 完整包：exe + 网页版 + 使用说明 + 预览图 |
+| `ClassBoard-v2.5.5-Win10x64.zip` | 完整包：exe + 网页版 + 使用说明 + 更新日志（约 1.3 MB） |
 | `ClassBoard.exe` | 只有启动器 |
 | `ClassBoard.html` | 只有网页版单文件 |
 
 ## 校验
 
 ```
-4dae61c30c3aeff7ee7dc7dd29ae5a71e07e507d8d8c2512d5a06838fbf0aea6  ClassBoard-v2.5.5-Win10x64.zip
+b49fbc4cbfd524ae01fa2320d5eccbd953d1006ddff6a0af58cf97f16c0357ea  ClassBoard-v2.5.5-Win10x64.zip
 f7a9b9b50696ac3b96d2f067c5c13dd466aa7698fcfecb3b752b6b51a66af725  ClassBoard.exe
 75373cb5a9d78c7b56ee0a38b3d7e956ce0fdfad12d4099c77617ec0411c2e50  ClassBoard.html
 ```

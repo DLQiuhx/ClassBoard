@@ -64,7 +64,7 @@ ClassBoard 是一个「双击就能用」的课堂白板。整个程序只有一
 
 | 包 | 适合 |
 | --- | --- |
-| `ClassBoard-v2.5.5-Win10x64.zip` | Windows 10 x64，含 exe 启动器 + 网页版 + 使用说明 + 预览图 |
+| `ClassBoard-v2.5.5-Win10x64.zip` | Windows 10 x64，含 exe 启动器、网页版、使用说明与更新日志（约 1.3 MB） |
 
 > 只提供完整包，不再单独打包绿色版；只要网页版，直接用包里的 `ClassBoard.html`。
 
@@ -136,7 +136,7 @@ tools/build_classboard.py 把 PDF.js 内联进单文件
 launcher/                 Win32 启动器（C + .rc + 图标 + 打包脚本）
 docs/                     使用说明与截图
 pdfjs/                    PDF.js 放置目录（二进制不入库）
-dist/                     构建产物
+dist/                     构建产物（不入库，见 Releases）
 ```
 
 ## 版本历史
